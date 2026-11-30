@@ -1,8 +1,17 @@
 "use client";
 
+import { PanelContent } from "@/components/dashboard/panel-content";
 import { cn } from "@/lib/cn";
 
-export function MainPanel({ collapsed }: { collapsed: boolean }) {
+export function MainPanel({
+  collapsed,
+  section,
+  leaving,
+}: {
+  collapsed: boolean;
+  section: string;
+  leaving: boolean;
+}) {
   return (
     <section
       aria-label="Asosiy oyna"
@@ -12,6 +21,7 @@ export function MainPanel({ collapsed }: { collapsed: boolean }) {
       )}
     >
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/[0.07] via-transparent to-black/25" />
+      <PanelContent section={section} leaving={leaving} />
     </section>
   );
 }

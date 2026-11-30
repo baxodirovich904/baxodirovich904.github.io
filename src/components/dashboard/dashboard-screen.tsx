@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Sidebar } from "@/components/dashboard/sidebar";
 import { MainPanel } from "@/components/dashboard/main-panel";
@@ -19,6 +19,9 @@ export function DashboardScreen() {
   const [session, setSession] = useState<Session | null>(null);
   const [collapsed, setCollapsed] = useState(false);
   const [section, setSection] = useState("Bosh sahifa");
+  const [displaySection, setDisplaySection] = useState("Bosh sahifa");
+  const [leaving, setLeaving] = useState(false);
+  const transitionRef = useRef<number | null>(null);
   const [dockHeight, setDockHeight] = useState(60);
   const [intro, setIntro] = useState(false);
 
@@ -56,6 +59,37 @@ export function DashboardScreen() {
     setDockHeight(height);
   }, []);
 
+  const handleSelect = useCallback(
+    (next: string) => {
+      if (next === displaySection) {
+        return;
+      }
+
+      if (transitionRef.current !== null) {
+        window.clearTimeout(transitionRef.current);
+      }
+
+      setSection(next);
+      setLeaving(true);
+
+      transitionRef.current = window.setTimeout(() => {
+        setDisplaySection(next);
+        setLeaving(false);
+        transitionRef.current = null;
+      }, 300);
+    },
+    [displaySection],
+  );
+
+  useEffect(
+    () => () => {
+      if (transitionRef.current !== null) {
+        window.clearTimeout(transitionRef.current);
+      }
+    },
+    [],
+  );
+
   if (!session) {
     return (
       <div className="fixed inset-0 grid place-items-center">
@@ -84,7 +118,7 @@ export function DashboardScreen() {
         reveal={!intro}
         onToggle={() => setCollapsed((value) => !value)}
         activeSection={section}
-        onSelect={setSection}
+        onSelect={handleSelect}
         onClose={() => {}}
         onLogout={() => {
           clearSession();
@@ -92,14 +126,22 @@ export function DashboardScreen() {
         }}
       />
 
-      <MainPanel collapsed={collapsed} />
+      <MainPanel
+        collapsed={collapsed}
+        section={displaySection}
+        leaving={leaving}
+      />
 
-      <MobileMainPanel bottom={dockHeight + 24} />
+      <MobileMainPanel
+        bottom={dockHeight + 24}
+        section={displaySection}
+        leaving={leaving}
+      />
 
       <MobileDock
         session={session}
         activeSection={section}
-        onSelect={setSection}
+        onSelect={handleSelect}
         onHeightChange={handleDockHeight}
         onLogout={() => {
           clearSession();
