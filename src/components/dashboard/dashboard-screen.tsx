@@ -81,6 +81,7 @@ export function DashboardScreen() {
         open
         session={session}
         collapsed={collapsed}
+        reveal={!intro}
         onToggle={() => setCollapsed((value) => !value)}
         activeSection={section}
         onSelect={setSection}

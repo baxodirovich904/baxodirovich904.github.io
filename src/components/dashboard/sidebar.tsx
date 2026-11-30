@@ -49,6 +49,7 @@ export const groups = ["ASOSIY", "TAHLIL", "JADVAL", "TIZIM"];
 export function Sidebar({
   open,
   collapsed,
+  reveal = true,
   onToggle,
   activeSection,
   onSelect,
@@ -58,6 +59,7 @@ export function Sidebar({
 }: {
   open: boolean;
   collapsed: boolean;
+  reveal?: boolean;
   onToggle: () => void;
   activeSection: string;
   onSelect: (label: string) => void;
@@ -69,6 +71,12 @@ export function Sidebar({
     group,
     items: navItems.filter((item) => item.group === group),
   }));
+
+  const appear = (index: number) => ({
+    animationDelay: `${140 + index * 45}ms`,
+  });
+
+  let order = 0;
 
   return (
     <aside
@@ -83,14 +91,14 @@ export function Sidebar({
 
       <div
         className={cn(
-          "relative flex h-[72px] shrink-0 items-center gap-2 transition-all duration-300",
-          collapsed ? "justify-center px-0" : "px-4",
+          "sidebar-head relative flex h-[72px] shrink-0 items-center transition-all duration-300",
+          collapsed ? "justify-center px-0" : "gap-2 px-4",
         )}
       >
         <p
           className={cn(
-            "min-w-0 flex-1 truncate text-[15px] font-bold tracking-tight text-white transition-opacity duration-300",
-            collapsed && "hidden",
+            "sidebar-title min-w-0 flex-1 truncate text-[15px] font-bold tracking-tight text-white",
+            collapsed && "sidebar-title--hidden",
           )}
         >
           Bus Management
@@ -112,63 +120,88 @@ export function Sidebar({
         </button>
       </div>
 
-      <nav className="relative min-h-0 flex-1 overflow-hidden px-3 pb-2 pt-1">
-        {visibleGroups.map(({ group, items }) => (
-          <div key={group}>
-            <p
-              className={cn(
-                "mb-1 mt-1 px-3 text-[9px] font-semibold uppercase tracking-[0.2em] text-white/45 transition-opacity duration-300",
-                collapsed && "hidden",
-              )}
-            >
-              {group}
-            </p>
-            <div className={cn("space-y-0.5", collapsed && "flex flex-col items-center gap-1 space-y-0")}>
-              {items.map((item) => {
-                const Icon = item.icon;
-                const isActive = item.label === activeSection;
+      <nav
+        className={cn(
+          "sidebar-nav relative min-h-0 flex-1 pb-2 pt-1 transition-[padding] duration-300",
+          collapsed ? "px-1.5" : "px-3",
+        )}
+      >
+        {visibleGroups.map(({ group, items }) => {
+          const groupIndex = order++;
 
-                return (
-                  <button
-                    key={item.label}
-                    type="button"
-                    aria-current={isActive ? "page" : undefined}
-                    onClick={() => {
-                      onSelect(item.label);
-                      onClose();
-                    }}
-                    className={cn(
-                      "relative flex items-center gap-3 text-xs font-medium transition-colors duration-300 ease-out",
-                      collapsed
-                        ? cn(
-                            "size-11 justify-center rounded-full px-0",
-                            isActive
-                              ? "bg-white/[0.12] text-white"
-                              : "text-white/75 hover:text-white",
-                          )
-                        : cn(
-                            "h-9 w-full rounded-2xl px-3",
-                            isActive
-                              ? "bg-white/[0.12] text-white"
-                              : "text-white/75 hover:text-white",
-                          ),
-                    )}
-                  >
-                    <Icon
+          return (
+            <div key={group}>
+              <p
+                className={cn(
+                  "sidebar-group mb-1 mt-1 overflow-hidden px-3 text-[9px] font-semibold uppercase tracking-[0.2em] text-white/45",
+                  collapsed && "sidebar-group--hidden",
+                  reveal && "nav-appear",
+                )}
+                style={appear(groupIndex)}
+              >
+                {group}
+              </p>
+              <div
+                className={cn(
+                  "space-y-0.5",
+                  collapsed && "flex flex-col items-center gap-1 space-y-0",
+                )}
+              >
+                {items.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = item.label === activeSection;
+                  const itemIndex = order++;
+
+                  return (
+                    <button
+                      key={item.label}
+                      type="button"
+                      aria-current={isActive ? "page" : undefined}
+                      onClick={() => {
+                        onSelect(item.label);
+                        onClose();
+                      }}
+                      style={appear(itemIndex)}
                       className={cn(
-                        "size-[18px] shrink-0",
-                        isActive ? "text-white" : "text-white/70",
+                        "sidebar-item relative flex items-center text-xs font-medium transition-[background-color,color,gap,border-radius] duration-300 ease-out",
+                        collapsed
+                          ? cn(
+                              "size-11 justify-center gap-0 rounded-full px-0",
+                              isActive
+                                ? "bg-white/[0.12] text-white"
+                                : "text-white/75 hover:text-white",
+                            )
+                          : cn(
+                              "sidebar-item--open h-9 w-full gap-3 rounded-2xl px-3",
+                              isActive
+                                ? "bg-white/[0.12] text-white"
+                                : "text-white/75 hover:text-white",
+                            ),
+                        reveal && "nav-appear",
                       )}
-                    />
-                    <span className={cn("truncate", collapsed && "hidden")}>
-                      {item.label}
-                    </span>
-                  </button>
-                );
-              })}
+                    >
+                      <Icon
+                        className={cn(
+                          "size-[18px] shrink-0 transition-transform duration-300 ease-out",
+                          collapsed && "scale-110",
+                          isActive ? "text-white" : "text-white/70",
+                        )}
+                      />
+                      <span
+                        className={cn(
+                          "sidebar-label truncate",
+                          collapsed && "sidebar-label--hidden",
+                        )}
+                      >
+                        {item.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </nav>
 
       <div
