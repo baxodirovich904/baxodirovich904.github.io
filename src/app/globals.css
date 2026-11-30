@@ -396,19 +396,33 @@
   opacity: 1;
 }
 
+.sidebar-title,
+.sidebar-group {
+  max-height: 40px;
+}
+
 .sidebar-group {
   max-height: 22px;
 }
 
+/* Text slides right-to-left while the menu shrinks. */
 .sidebar-title--hidden,
-.sidebar-group--hidden,
-.sidebar-label--hidden {
+.sidebar-group--hidden {
   max-width: 0;
   max-height: 0;
   margin-top: 0;
   margin-bottom: 0;
   opacity: 0;
-  transform: translateX(-8px);
+  transform: translateX(-12px);
+  overflow: hidden;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.sidebar-label--hidden {
+  max-width: 0;
+  opacity: 0;
+  transform: translateX(-12px);
   overflow: hidden;
   white-space: nowrap;
   pointer-events: none;
