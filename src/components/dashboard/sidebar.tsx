@@ -153,10 +153,10 @@ export function Sidebar({
                       }}
                       style={appear(itemIndex)}
                       className={cn(
-                        "sidebar-item relative flex items-center text-xs font-medium transition-[width,background-color,color,border-radius,padding] duration-300 ease-out",
+                        "sidebar-item relative flex items-center text-xs font-medium transition-[width,margin,background-color,color,border-radius,padding] duration-300 ease-out",
                         collapsed
                           ? cn(
-                              "size-9 justify-start gap-0 rounded-full pl-[7px] pr-0",
+                              "ml-[-2px] size-9 justify-start gap-0 rounded-full pl-[9px] pr-0",
                               isActive
                                 ? "bg-white/[0.12] text-white"
                                 : "text-white/75 hover:text-white",

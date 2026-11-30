@@ -405,6 +405,14 @@
   max-height: 22px;
 }
 
+/* Labels fade gradually right-to-left while the menu shrinks. */
+.sidebar-label {
+  transition:
+    max-width 460ms cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 400ms ease-in,
+    transform 460ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
 /* Text slides right-to-left while the menu shrinks. */
 .sidebar-title--hidden,
 .sidebar-group--hidden {
