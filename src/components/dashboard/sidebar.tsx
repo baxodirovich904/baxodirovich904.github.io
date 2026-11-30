@@ -120,12 +120,7 @@ export function Sidebar({
         </button>
       </div>
 
-      <nav
-        className={cn(
-          "sidebar-nav relative min-h-0 flex-1 pb-2 pt-1 transition-[padding] duration-300",
-          collapsed ? "px-1.5" : "px-3",
-        )}
-      >
+      <nav className="sidebar-nav relative min-h-0 flex-1 px-3 pb-2 pt-1">
         {visibleGroups.map(({ group, items }) => {
           const groupIndex = order++;
 
@@ -141,12 +136,7 @@ export function Sidebar({
               >
                 {group}
               </p>
-              <div
-                className={cn(
-                  "space-y-0.5",
-                  collapsed && "flex flex-col items-center gap-1 space-y-0",
-                )}
-              >
+              <div className={cn("space-y-0.5", collapsed && "space-y-1")}>
                 {items.map((item) => {
                   const Icon = item.icon;
                   const isActive = item.label === activeSection;
@@ -163,10 +153,10 @@ export function Sidebar({
                       }}
                       style={appear(itemIndex)}
                       className={cn(
-                        "sidebar-item relative flex items-center text-xs font-medium transition-[background-color,color,gap,border-radius] duration-300 ease-out",
+                        "sidebar-item relative flex items-center text-xs font-medium transition-[width,background-color,color,border-radius,padding] duration-300 ease-out",
                         collapsed
                           ? cn(
-                              "size-11 justify-center gap-0 rounded-full px-0",
+                              "size-9 justify-start gap-0 rounded-full pl-3 pr-0",
                               isActive
                                 ? "bg-white/[0.12] text-white"
                                 : "text-white/75 hover:text-white",
