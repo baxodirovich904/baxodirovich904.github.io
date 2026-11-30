@@ -75,7 +75,7 @@ export function DashboardScreen() {
         <div className="absolute inset-0 bg-black/25" />
       </div>
 
-      {intro && <IntroCurtain durationMs={2400} />}
+      {intro && <IntroCurtain />}
 
       <Sidebar
         open

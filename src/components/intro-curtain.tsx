@@ -4,32 +4,56 @@ import { useEffect, useState } from "react";
 import { useLanguage } from "@/lib/i18n/provider";
 import { cn } from "@/lib/cn";
 
-const WORD_MS = 1200;
-const REVEAL_MS = 720;
+const REVEAL_MS = 620;
 
 type Phase = "loading" | "reveal" | "done";
 
-export function IntroCurtain({ durationMs }: { durationMs?: number }) {
+/**
+ * The curtain stays up for the real page load (window "load" + fonts),
+ * not for a fixed number of milliseconds.
+ */
+export function IntroCurtain() {
   const { t } = useLanguage();
-  const words = t.common.loadingSteps;
   const [phase, setPhase] = useState<Phase>("loading");
 
   useEffect(() => {
-    if (phase === "loading") {
-      const timer = window.setTimeout(
-        () => setPhase("reveal"),
-        durationMs ?? words.length * WORD_MS,
-      );
-      return () => window.clearTimeout(timer);
+    let cancelled = false;
+
+    const waitForReady = async () => {
+      if (document.readyState !== "complete") {
+        await new Promise<void>((resolve) => {
+          window.addEventListener("load", () => resolve(), { once: true });
+        });
+      }
+
+      if (document.fonts) {
+        try {
+          await document.fonts.ready;
+        } catch {
+          // Fonts may be unavailable; the page is still ready.
+        }
+      }
+
+      if (!cancelled) {
+        setPhase("reveal");
+      }
+    };
+
+    void waitForReady();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (phase !== "reveal") {
+      return;
     }
 
-    if (phase === "reveal") {
-      const timer = window.setTimeout(() => setPhase("done"), REVEAL_MS);
-      return () => window.clearTimeout(timer);
-    }
-
-    return undefined;
-  }, [durationMs, phase, words.length]);
+    const timer = window.setTimeout(() => setPhase("done"), REVEAL_MS);
+    return () => window.clearTimeout(timer);
+  }, [phase]);
 
   if (phase === "done") {
     return null;
@@ -58,18 +82,9 @@ export function IntroCurtain({ durationMs }: { durationMs?: number }) {
           revealing && "scale-95 opacity-0",
         )}
       >
-        {words.map((word, index) => (
-          <span
-            key={word}
-            className="intro-word col-start-1 row-start-1 whitespace-nowrap text-[15px] font-medium tracking-[0.03em] text-white sm:text-[17px]"
-            style={{
-              animationDelay: `${index * WORD_MS}ms`,
-              animationDuration: `${words.length * WORD_MS}ms`,
-            }}
-          >
-            <span className="intro-word-shine">{word}</span>
-          </span>
-        ))}
+        <span className="intro-word whitespace-nowrap text-[15px] font-medium tracking-[0.03em] text-white sm:text-[17px]">
+          <span className="intro-word-shine">{t.common.loading}</span>
+        </span>
       </div>
     </div>
   );

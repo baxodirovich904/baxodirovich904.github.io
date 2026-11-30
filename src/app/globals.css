@@ -444,27 +444,8 @@
   }
 }
 
-/* Intro curtain: blurred site background + rotating status words */
-
-/* One word owns the first quarter of the cycle (1200ms of 4800ms).
-   Positive animation-delay moves each word into its own quarter.
-   Only a soft fade in/out remains: no blur or brightness pulses. */
-
-@keyframes intro-cycle {
-  0% {
-    opacity: 0;
-  }
-  5% {
-    opacity: 1;
-  }
-  16.7% {
-    opacity: 1;
-  }
-  25%,
-  100% {
-    opacity: 0;
-  }
-}
+/* Intro curtain: blurred site background + a single "Loading..." word.
+   It stays until the page has really finished loading. */
 
 @keyframes intro-fade-out {
   to {
@@ -485,7 +466,7 @@
 }
 
 .intro-curtain-reveal {
-  animation: intro-fade-out 720ms ease forwards;
+  animation: intro-fade-out 620ms ease forwards;
 }
 
 .intro-content {
@@ -495,8 +476,8 @@
 }
 
 .intro-word {
-  opacity: 0;
-  animation: intro-cycle 4800ms linear both;
+  opacity: 1;
+  animation: loading-pulse 1600ms ease-in-out infinite;
   text-shadow: 0 1px 14px rgba(0, 0, 0, 0.45);
   will-change: opacity;
 }
@@ -541,10 +522,6 @@
   .intro-word {
     animation: none !important;
     filter: none;
-    opacity: 0;
-  }
-
-  .intro-word:first-child {
     opacity: 1;
   }
 
