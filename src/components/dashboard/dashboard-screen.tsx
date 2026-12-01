@@ -94,7 +94,7 @@ export function DashboardScreen() {
     return (
       <div className="fixed inset-0 grid place-items-center">
         <div className="login-fon absolute inset-0" />
-        <div className="absolute inset-0 bg-black/25" />
+        <div className="bg-night-overlay absolute inset-0 bg-black/25" />
         <div className="relative">
           <LoadingLabel />
         </div>
@@ -106,7 +106,7 @@ export function DashboardScreen() {
     <>
       <div className="pointer-events-none fixed inset-0">
         <div className="login-fon absolute inset-0" />
-        <div className="absolute inset-0 bg-black/25" />
+        <div className="bg-night-overlay absolute inset-0 bg-black/25" />
       </div>
 
       {intro && <IntroCurtain />}

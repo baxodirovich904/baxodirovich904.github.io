@@ -14,7 +14,7 @@ export function LoginScreen() {
     <main className="login-scope relative flex h-dvh max-h-dvh w-full flex-col overflow-hidden overscroll-none bg-night-950 lg:block">
       <div className="pointer-events-none fixed inset-0">
         <div className="login-fon absolute inset-0" />
-        <div className="absolute inset-0 bg-black/25 backdrop-blur-[8px]" />
+        <div className="bg-night-overlay absolute inset-0 bg-black/25 backdrop-blur-[8px]" />
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_16%_14%,rgba(255,255,255,0.08),transparent_55%)]" />
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_84%_86%,rgba(205,200,192,0.05),transparent_55%)]" />
       </div>

@@ -694,3 +694,59 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Night mode: dark glass windows over the same background. */
+
+html[data-theme="night"] .dashboard-surface {
+  background-color: rgba(6, 8, 12, 0.74);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 40px 120px -40px rgba(0, 0, 0, 0.95);
+}
+
+html[data-theme="night"] .bg-night-overlay {
+  background-color: rgba(0, 0, 0, 0.55);
+}
+
+html[data-theme="night"] .panel-window {
+  background: linear-gradient(
+    160deg,
+    rgba(22, 25, 30, 0.86),
+    rgba(5, 7, 10, 0.78)
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 20px 50px -30px rgba(0, 0, 0, 0.95);
+}
+
+html[data-theme="night"] .glass-form,
+html[data-theme="night"] .glass-menu,
+html[data-theme="night"] .lang-trigger {
+  background: linear-gradient(
+    160deg,
+    rgba(28, 31, 36, 0.85),
+    rgba(6, 8, 11, 0.75)
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 30px 80px -40px rgba(0, 0, 0, 0.9);
+}
+
+html[data-theme="night"] .theme-switch {
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+html[data-theme="night"] .theme-switch[aria-checked="true"] {
+  background-color: rgba(180, 195, 210, 0.32);
+}
+
+.panel-window,
+.glass-form,
+.glass-menu,
+.lang-trigger,
+.bg-night-overlay,
+.theme-switch {
+  transition:
+    background-color 320ms ease,
+    box-shadow 320ms ease;
+}

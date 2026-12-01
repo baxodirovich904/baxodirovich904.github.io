@@ -19,6 +19,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { ProfileCard } from "@/components/dashboard/profile-card";
+import { ThemeToggle } from "@/components/theme-toggle";
 import type { Session } from "@/lib/auth";
 import { cn } from "@/lib/cn";
 
@@ -81,7 +82,7 @@ export function Sidebar({
   return (
     <aside
       className={cn(
-        "fixed left-4 z-50 hidden flex-col overflow-hidden rounded-[28px] bg-white/[0.09] shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)] backdrop-blur-2xl transition-[width,top,bottom,transform] duration-500 ease-out lg:flex",
+        "dashboard-surface fixed left-4 z-50 hidden flex-col overflow-hidden rounded-[28px] bg-white/[0.09] shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)] backdrop-blur-2xl transition-[width,top,bottom,transform] duration-500 ease-out lg:flex",
         collapsed ? "bottom-6 top-6 w-[56px]" : "bottom-4 top-4 w-[288px]",
         open ? "translate-x-0" : "-translate-x-full",
         "lg:translate-x-0",
@@ -103,6 +104,7 @@ export function Sidebar({
         >
           Bus Management
         </p>
+        {!collapsed && <ThemeToggle />}
         <button
           type="button"
           onClick={onToggle}
