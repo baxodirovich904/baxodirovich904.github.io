@@ -782,7 +782,7 @@ html[data-theme="night"] .bg-night-overlay {
   z-index: 9999;
   pointer-events: none;
   background: var(--wave-color);
-  animation: theme-wave 800ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: theme-wave 1800ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 html[data-theme="night"] .panel-window {

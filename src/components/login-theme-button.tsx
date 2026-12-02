@@ -3,7 +3,13 @@
 import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/cn";
 
-export function LoginThemeButton({ compact = false }: { compact?: boolean }) {
+export function LoginThemeButton({
+  compact = false,
+  className,
+}: {
+  compact?: boolean;
+  className?: string;
+}) {
   const { theme, toggleTheme } = useTheme();
   const night = theme === "night";
 
@@ -16,6 +22,7 @@ export function LoginThemeButton({ compact = false }: { compact?: boolean }) {
       className={cn(
         "grid shrink-0 place-items-center text-white/80 transition-colors duration-300 hover:text-white",
         compact ? "size-10" : "h-11 w-11",
+        className,
       )}
     >
       <svg

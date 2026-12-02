@@ -19,7 +19,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { ProfileCard } from "@/components/dashboard/profile-card";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { LoginThemeButton } from "@/components/login-theme-button";
 import type { Session } from "@/lib/auth";
 import { cn } from "@/lib/cn";
 
@@ -96,6 +96,7 @@ export function Sidebar({
           collapsed ? "justify-center px-0" : "gap-2 px-4",
         )}
       >
+        {!collapsed && <LoginThemeButton compact className="size-7" />}
         <p
           className={cn(
             "sidebar-title min-w-0 flex-1 truncate text-[15px] font-bold tracking-tight text-white",
@@ -104,7 +105,6 @@ export function Sidebar({
         >
           Bus Management
         </p>
-        {!collapsed && <ThemeToggle />}
         <button
           type="button"
           onClick={onToggle}

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Camera, RotateCcw } from "lucide-react";
+import { LoginThemeButton } from "@/components/login-theme-button";
 import { useLanguage } from "@/lib/i18n/provider";
 import type { Session } from "@/lib/auth";
 import { cn } from "@/lib/cn";
@@ -175,9 +176,12 @@ export function ProfileCard({
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 backdrop-blur-[4px] [mask-image:linear-gradient(to_top,#000,transparent)]" />
 
       <div className="absolute inset-x-3.5 top-3 flex items-center justify-between">
-        <span className="font-display text-[10px] font-semibold uppercase tracking-tight text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.6)]">
-          Bus Management
-        </span>
+        <div className="flex items-center gap-1">
+          <LoginThemeButton compact className="size-6 [&_svg]:size-3.5" />
+          <span className="font-display text-[10px] font-semibold uppercase tracking-tight text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.6)]">
+            Bus Management
+          </span>
+        </div>
 
         <div className="flex items-center gap-1.5 opacity-0 transition group-hover:opacity-100">
           {image !== DEFAULT_IMAGE && (
