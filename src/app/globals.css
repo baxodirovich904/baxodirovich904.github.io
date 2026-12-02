@@ -698,25 +698,25 @@
 /* Night mode: dark glass windows over the same background. */
 
 html[data-theme="night"] .dashboard-surface {
-  background-color: rgba(6, 8, 12, 0.74);
+  background-color: rgba(6, 8, 12, 0.16);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
     0 40px 120px -40px rgba(0, 0, 0, 0.95);
 }
 
 html[data-theme="night"] .bg-night-overlay {
-  background-color: rgba(0, 0, 0, 0.55);
+  background-color: rgba(0, 0, 0, 0.3);
 }
 
 html[data-theme="night"] .panel-window {
   background: linear-gradient(
     160deg,
-    rgba(22, 25, 30, 0.86),
-    rgba(5, 7, 10, 0.78)
+    rgba(16, 19, 24, 0.24),
+    rgba(5, 7, 10, 0.18)
   );
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.09),
-    0 20px 50px -30px rgba(0, 0, 0, 0.95);
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 20px 50px -30px rgba(0, 0, 0, 0.9);
 }
 
 html[data-theme="night"] .glass-form,
@@ -724,8 +724,8 @@ html[data-theme="night"] .glass-menu,
 html[data-theme="night"] .lang-trigger {
   background: linear-gradient(
     160deg,
-    rgba(28, 31, 36, 0.85),
-    rgba(6, 8, 11, 0.75)
+    rgba(18, 21, 26, 0.26),
+    rgba(5, 7, 10, 0.2)
   );
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.08),

@@ -19,7 +19,7 @@ export function ThemeToggle() {
     >
       <span
         className={cn(
-          "theme-switch__knob absolute top-[3px] size-4 rounded-full bg-white/90 shadow-[0_2px_6px_rgba(0,0,0,0.45)] transition-transform duration-300 ease-out",
+          "theme-switch__knob absolute left-0 top-[3px] size-4 rounded-full bg-white/90 shadow-[0_2px_6px_rgba(0,0,0,0.45)] transition-[translate] duration-300 ease-out",
           night ? "translate-x-[21px]" : "translate-x-[3px]",
         )}
       />
