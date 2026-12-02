@@ -774,74 +774,7 @@ html[data-theme="night"] .bg-night-overlay {
   background-color: rgba(0, 0, 0, 0.42);
 }
 
-/* A lightweight wave overlay: the page stays interactive and glass surfaces
-   keep their backdrop-filter while the theme changes. */
 
-.theme-wave-cover {
-  position: fixed;
-  inset: 0;
-  z-index: 9997;
-  pointer-events: none;
-  background: var(--wave-color);
-  clip-path: circle(0 at var(--wave-x) var(--wave-y));
-  animation: theme-cover 2400ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-@keyframes theme-cover {
-  0% {
-    clip-path: circle(0 at var(--wave-x) var(--wave-y));
-    opacity: 0.9;
-  }
-  55% {
-    opacity: 0.7;
-  }
-  100% {
-    clip-path: circle(150vmax at var(--wave-x) var(--wave-y));
-    opacity: 0;
-  }
-}
-
-.theme-wave-ripple {
-  position: fixed;
-  inset: 0;
-  z-index: 9998;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.theme-wave-ring {
-  position: absolute;
-  left: var(--wave-x);
-  top: var(--wave-y);
-  width: 40px;
-  height: 40px;
-  margin: -20px;
-  border-radius: 9999px;
-  border: 2px solid rgba(255, 255, 255, 0.38);
-  box-shadow:
-    0 0 22px rgba(255, 255, 255, 0.18),
-    inset 0 0 18px rgba(255, 255, 255, 0.12);
-  animation: theme-ring 2000ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.theme-wave-ring--two {
-  animation-delay: 220ms;
-  border-color: rgba(255, 255, 255, 0.22);
-}
-
-@keyframes theme-ring {
-  0% {
-    transform: scale(0.2);
-    opacity: 0.85;
-  }
-  45% {
-    opacity: 0.5;
-  }
-  100% {
-    transform: scale(95);
-    opacity: 0;
-  }
-}
 
 html[data-theme="night"] .panel-window {
   background: linear-gradient(
@@ -873,6 +806,7 @@ html[data-theme="night"] .theme-switch[aria-checked="true"] {
   background-color: rgba(180, 195, 210, 0.32);
 }
 
+body,
 .panel-window,
 .glass-form,
 .glass-menu,
@@ -880,6 +814,7 @@ html[data-theme="night"] .theme-switch[aria-checked="true"] {
 .bg-night-overlay,
 .theme-switch {
   transition:
-    background-color 320ms ease,
-    box-shadow 320ms ease;
+    background-color 400ms ease,
+    box-shadow 400ms ease,
+    color 320ms ease;
 }
