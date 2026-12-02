@@ -14,8 +14,7 @@ export function LoginThemeButton({ compact = false }: { compact?: boolean }) {
       aria-label={night ? "Kunduzgi rejimga o'tish" : "Tungi rejimga o'tish"}
       title={night ? "Kunduzgi rejim" : "Tungi rejim"}
       className={cn(
-        "grid shrink-0 place-items-center rounded-xl text-white/80 transition-colors duration-300 hover:text-white",
-        "border-none bg-white/[0.07] backdrop-blur-xl hover:bg-white/[0.12]",
+        "grid shrink-0 place-items-center text-white/80 transition-colors duration-300 hover:text-white",
         compact ? "size-10" : "h-11 w-11",
       )}
     >
@@ -29,7 +28,7 @@ export function LoginThemeButton({ compact = false }: { compact?: boolean }) {
         )}
       >
         <path
-          d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"
+          d="M3 12.8A9 9 0 1 0 12.8 3a7 7 0 0 1-9.8 9.8Z"
           fill="none"
           stroke="currentColor"
           strokeWidth="1.8"

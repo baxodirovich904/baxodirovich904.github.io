@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
@@ -16,6 +16,8 @@ import { useLanguage } from "@/lib/i18n/provider";
 import { authenticate, saveSession } from "@/lib/auth";
 import { cn } from "@/lib/cn";
 
+const USERNAME_KEY = "bm-username";
+
 export function LoginForm() {
   const { t } = useLanguage();
   const router = useRouter();
@@ -27,6 +29,23 @@ export function LoginForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [shakeKey, setShakeKey] = useState(0);
+  const [showForgotHint, setShowForgotHint] = useState(false);
+
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      try {
+        const saved = window.localStorage.getItem(USERNAME_KEY);
+        if (saved) {
+          setUsername(saved);
+          setRemember(true);
+        }
+      } catch {
+        // Storage can be unavailable.
+      }
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
 
   const enter = (
     userUsername: string,
@@ -45,6 +64,11 @@ export function LoginForm() {
     window.setTimeout(() => {
       saveSession(session, rememberMe);
       try {
+        if (rememberMe) {
+          window.localStorage.setItem(USERNAME_KEY, session.username);
+        } else {
+          window.localStorage.removeItem(USERNAME_KEY);
+        }
         window.sessionStorage.setItem("bm-intro", "1");
       } catch {
         // Storage can be unavailable; the dashboard simply skips the intro.
@@ -68,11 +92,8 @@ export function LoginForm() {
 
   const inputClass = (hasError: boolean) =>
     cn(
-      "h-11 w-full rounded-xl border bg-black/20 text-sm text-white placeholder:text-white/50 transition outline-none backdrop-blur-sm sm:h-12",
-      "focus:ring-2",
-      hasError
-        ? "border-white/35 focus:border-white/60 focus:ring-white/15"
-        : "border-white/[0.14] hover:border-white/25 focus:border-white/45 focus:ring-white/10",
+      "h-11 w-full rounded-xl bg-black/20 text-sm text-white placeholder:text-white/50 transition outline-none focus:ring-2 sm:h-12",
+      hasError ? "bg-white/[0.08] focus:ring-white/25" : "focus:ring-white/10",
     );
 
   return (
@@ -180,11 +201,19 @@ export function LoginForm() {
 
             <button
               type="button"
+              onClick={() => setShowForgotHint((value) => !value)}
+              aria-expanded={showForgotHint}
               className="text-xs font-medium text-slate-500 transition hover:text-brand-300"
             >
               {t.login.forgot}
             </button>
           </div>
+
+          {showForgotHint && (
+            <div className="rounded-xl bg-white/[0.07] px-3 py-2.5 text-[11px] leading-relaxed text-white/80">
+              {t.login.forgotHint}
+            </div>
+          )}
 
           {error && (
             <div
@@ -200,7 +229,7 @@ export function LoginForm() {
           <button
             type="submit"
             disabled={loading}
-            className="group relative flex h-11 w-full items-center justify-center gap-2 overflow-hidden rounded-xl border border-white/30 bg-white/[0.06] text-sm font-bold text-white backdrop-blur-md transition hover:bg-white/[0.14] active:scale-[0.99] disabled:cursor-wait disabled:opacity-80 sm:h-12"
+            className="group relative flex h-11 w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-white/[0.06] text-sm font-bold text-white transition hover:bg-white/[0.14] active:scale-[0.99] disabled:cursor-wait disabled:opacity-80 sm:h-12"
           >
             <span className="pointer-events-none absolute inset-0 translate-x-[-120%] bg-[linear-gradient(110deg,transparent,rgba(255,255,255,0.45),transparent)] transition-transform duration-700 group-hover:translate-x-[120%]" />
             {loading ? (

@@ -70,11 +70,11 @@ export function LanguageSwitcher({
           compact ? "h-10 px-3 text-xs font-semibold" : "h-11 px-3.5 text-sm",
         )}
       >
-        <Globe2 className="size-4 text-slate-500 transition group-hover:text-brand-400" />
+        <Globe2 className="size-4 text-white transition group-hover:text-white" />
         <span>{compact ? active.label : active.native}</span>
         <ChevronDown
           className={cn(
-            "size-3.5 text-slate-500 transition-transform duration-200",
+            "size-3.5 text-white transition-transform duration-200",
             open && "rotate-180",
           )}
         />
