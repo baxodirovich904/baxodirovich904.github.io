@@ -327,9 +327,7 @@
     rgba(226, 238, 246, 0.18),
     rgba(10, 16, 22, 0.1)
   );
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    0 30px 80px -40px rgba(0, 0, 0, 0.8);
+  box-shadow: 0 30px 80px -40px rgba(0, 0, 0, 0.8);
 }
 
 /* The login background is already blurred once; a second backdrop-filter
@@ -343,6 +341,37 @@
 .glass-form,
 .lang-trigger {
   position: relative;
+}
+
+/* Login button glow follows the pointer with a soft radial gradient. */
+
+.login-submit {
+  --mx: 50%;
+  --my: 50%;
+}
+
+.login-submit-glow {
+  background: radial-gradient(
+    circle 90px at var(--mx) var(--my),
+    rgba(255, 255, 255, 0.34),
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .login-submit:hover .login-submit-glow {
+    opacity: 1;
+  }
+}
+
+html[data-theme="night"] .login-submit-glow {
+  background: radial-gradient(
+    circle 100px at var(--mx) var(--my),
+    rgba(190, 210, 230, 0.24),
+    transparent 70%
+  );
 }
 
 /* Login theme button: line icons draw themselves while switching. */
@@ -733,7 +762,27 @@ html[data-theme="night"] .dashboard-surface {
 }
 
 html[data-theme="night"] .bg-night-overlay {
-  background-color: rgba(0, 0, 0, 0.3);
+  background-color: rgba(0, 0, 0, 0.42);
+}
+
+@keyframes theme-wave {
+  from {
+    clip-path: circle(0 at var(--wave-x) var(--wave-y));
+    opacity: 1;
+  }
+  to {
+    clip-path: circle(150vmax at var(--wave-x) var(--wave-y));
+    opacity: 0;
+  }
+}
+
+.theme-wave {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  background: var(--wave-color);
+  animation: theme-wave 800ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 html[data-theme="night"] .panel-window {
@@ -755,9 +804,7 @@ html[data-theme="night"] .lang-trigger {
     rgba(18, 21, 26, 0.26),
     rgba(5, 7, 10, 0.2)
   );
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 30px 80px -40px rgba(0, 0, 0, 0.9);
+  box-shadow: 0 30px 80px -40px rgba(0, 0, 0, 0.9);
 }
 
 html[data-theme="night"] .theme-switch {

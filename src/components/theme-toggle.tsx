@@ -14,7 +14,7 @@ export function ThemeToggle() {
       aria-checked={night}
       aria-label={night ? "Kunduzgi rejimga o'tish" : "Tungi rejimga o'tish"}
       title={night ? "Kunduzgi rejim" : "Tungi rejim"}
-      onClick={toggleTheme}
+      onClick={(event) => toggleTheme(event.currentTarget)}
       className="theme-switch relative h-[22px] w-10 shrink-0 rounded-full bg-white/10 transition-colors duration-300 hover:bg-white/20"
     >
       <span

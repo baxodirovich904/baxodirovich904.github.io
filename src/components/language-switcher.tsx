@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, Globe2 } from "lucide-react";
+import { Check } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/provider";
 import type { Locale } from "@/lib/i18n/dictionaries";
 import { cn } from "@/lib/cn";
@@ -70,14 +70,7 @@ export function LanguageSwitcher({
           compact ? "h-10 px-3 text-xs font-semibold" : "h-11 px-3.5 text-sm",
         )}
       >
-        <Globe2 className="size-4 text-white transition group-hover:text-white" />
         <span>{compact ? active.label : active.native}</span>
-        <ChevronDown
-          className={cn(
-            "size-3.5 text-white transition-transform duration-200",
-            open && "rotate-180",
-          )}
-        />
       </button>
 
       {open && (

@@ -73,7 +73,7 @@ export function MobileDock({
         "dashboard-surface fixed inset-x-3 bottom-3 z-50 overflow-hidden rounded-[28px] bg-white/[0.09] shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)] backdrop-blur-2xl transition-[max-height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] lg:hidden",
         expanded
           ? profileOpen
-            ? "max-h-[280px]"
+            ? "max-h-[420px]"
             : "max-h-[320px]"
           : "max-h-[60px]",
       )}

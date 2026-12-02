@@ -229,9 +229,25 @@ export function LoginForm() {
           <button
             type="submit"
             disabled={loading}
-            className="group relative flex h-11 w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-white/[0.06] text-sm font-bold text-white transition hover:bg-white/[0.14] active:scale-[0.99] disabled:cursor-wait disabled:opacity-80 sm:h-12"
+            onPointerMove={(event) => {
+              const rect = event.currentTarget.getBoundingClientRect();
+              event.currentTarget.style.setProperty(
+                "--mx",
+                `${event.clientX - rect.left}px`,
+              );
+              event.currentTarget.style.setProperty(
+                "--my",
+                `${event.clientY - rect.top}px`,
+              );
+            }}
+            onPointerLeave={(event) => {
+              const rect = event.currentTarget.getBoundingClientRect();
+              event.currentTarget.style.setProperty("--mx", `${rect.width / 2}px`);
+              event.currentTarget.style.setProperty("--my", `${rect.height / 2}px`);
+            }}
+            className="login-submit group relative flex h-11 w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-white/[0.06] text-sm font-bold text-white transition hover:bg-white/[0.14] active:scale-[0.99] disabled:cursor-wait disabled:opacity-80 sm:h-12"
           >
-            <span className="pointer-events-none absolute inset-0 translate-x-[-120%] bg-[linear-gradient(110deg,transparent,rgba(255,255,255,0.45),transparent)] transition-transform duration-700 group-hover:translate-x-[120%]" />
+            <span className="login-submit-glow pointer-events-none absolute inset-0" />
             {loading ? (
               <>
                 <Loader2 className="size-4 animate-spin" />

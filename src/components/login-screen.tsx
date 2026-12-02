@@ -58,8 +58,6 @@ export function LoginScreen() {
         </section>
 
         <section className="relative flex shrink-0 flex-col items-center justify-center px-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 sm:px-8 sm:pb-6 lg:px-10 lg:py-8 xl:px-16">
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.05),transparent_55%)]" />
-
           <div className="absolute inset-x-0 top-8 z-20 mx-auto hidden w-full max-w-[440px] justify-end lg:flex">
             <div className="flex items-center gap-2">
               <LoginThemeButton />

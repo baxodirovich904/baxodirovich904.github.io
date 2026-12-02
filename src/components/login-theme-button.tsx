@@ -10,7 +10,7 @@ export function LoginThemeButton({ compact = false }: { compact?: boolean }) {
   return (
     <button
       type="button"
-      onClick={toggleTheme}
+      onClick={(event) => toggleTheme(event.currentTarget)}
       aria-label={night ? "Kunduzgi rejimga o'tish" : "Tungi rejimga o'tish"}
       title={night ? "Kunduzgi rejim" : "Tungi rejim"}
       className={cn(
