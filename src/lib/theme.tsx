@@ -1,6 +1,5 @@
 "use client";
 
-import { flushSync } from "react-dom";
 import {
   createContext,
   useCallback,
@@ -72,15 +71,19 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       document.body.appendChild(ripple);
       window.setTimeout(() => ripple.remove(), 2000);
 
-      const apply = () => {
-        flushSync(() => setTheme(next));
-      };
+      // Apply the theme directly. View Transitions freeze the live page and
+      // break backdrop-filter on mobile, so a lightweight overlay is used instead.
+      setTheme(next);
 
-      if (document.startViewTransition) {
-        document.startViewTransition(apply);
-      } else {
-        apply();
-      }
+      const cover = document.createElement("div");
+      cover.className = "theme-wave-cover";
+      cover.style.setProperty(
+        "--wave-color",
+        next === "night" ? "rgba(6, 8, 12, 0.88)" : "rgba(232, 236, 240, 0.45)",
+      );
+      document.body.appendChild(cover);
+      cover.addEventListener("animationend", () => cover.remove());
+      window.setTimeout(() => cover.remove(), 2600);
     },
     [setTheme, theme],
   );
