@@ -2,6 +2,7 @@
 
 import { Logo } from "@/components/logo";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { LoginThemeButton } from "@/components/login-theme-button";
 import { LoginForm } from "@/components/login-form";
 import { BusScene } from "@/components/bus-scene";
 import { IntroCurtain } from "@/components/intro-curtain";
@@ -14,16 +15,17 @@ export function LoginScreen() {
     <main className="login-scope relative flex h-dvh max-h-dvh w-full flex-col overflow-hidden overscroll-none bg-night-950 lg:block">
       <div className="pointer-events-none fixed inset-0">
         <div className="login-fon absolute inset-0" />
-        <div className="bg-night-overlay absolute inset-0 bg-black/25 backdrop-blur-[8px]" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_16%_14%,rgba(255,255,255,0.08),transparent_55%)]" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_84%_86%,rgba(205,200,192,0.05),transparent_55%)]" />
+        <div className="bg-night-overlay absolute inset-0 bg-black/25" />
       </div>
 
       <div className="relative z-10 mx-auto flex h-full w-full max-w-[1500px] flex-col lg:grid lg:grid-cols-[1.05fr_0.95fr]">
         <section className="flex min-h-0 flex-1 flex-col px-5 pb-2 pt-[max(1rem,env(safe-area-inset-top))] sm:px-8 sm:pt-6 lg:h-full lg:px-14 lg:py-8 xl:px-20">
           <header className="animate-fade-in relative z-20 flex shrink-0 items-center justify-between gap-4">
             <Logo className="min-w-0" />
-            <LanguageSwitcher className="shrink-0 lg:hidden" compact glass />
+            <div className="flex shrink-0 items-center gap-2 lg:hidden">
+              <LoginThemeButton compact />
+              <LanguageSwitcher compact glass />
+            </div>
           </header>
 
           <div className="mt-4 shrink-0 sm:mt-7 lg:mt-20">
@@ -59,7 +61,10 @@ export function LoginScreen() {
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.05),transparent_55%)]" />
 
           <div className="absolute inset-x-0 top-8 z-20 mx-auto hidden w-full max-w-[440px] justify-end lg:flex">
-            <LanguageSwitcher glass />
+            <div className="flex items-center gap-2">
+              <LoginThemeButton />
+              <LanguageSwitcher glass />
+            </div>
           </div>
 
           <div className="relative w-full max-w-[440px]">
