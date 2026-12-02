@@ -22,7 +22,6 @@ export function DashboardScreen() {
   const [displaySection, setDisplaySection] = useState("Bosh sahifa");
   const [leaving, setLeaving] = useState(false);
   const transitionRef = useRef<number | null>(null);
-  const [dockHeight, setDockHeight] = useState(60);
   const [intro, setIntro] = useState(false);
 
   useEffect(() => {
@@ -53,10 +52,6 @@ export function DashboardScreen() {
     });
 
     return () => window.cancelAnimationFrame(frame);
-  }, []);
-
-  const handleDockHeight = useCallback((height: number) => {
-    setDockHeight(height);
   }, []);
 
   const handleSelect = useCallback(
@@ -92,7 +87,7 @@ export function DashboardScreen() {
 
   if (!session) {
     return (
-      <div className="fixed inset-0 grid place-items-center">
+      <div className="dashboard-bg fixed inset-0 grid place-items-center">
         <div className="login-fon absolute inset-0" />
         <div className="bg-night-overlay absolute inset-0 bg-black/25" />
         <div className="relative">
@@ -104,7 +99,7 @@ export function DashboardScreen() {
 
   return (
     <>
-      <div className="pointer-events-none fixed inset-0">
+      <div className="dashboard-bg pointer-events-none fixed inset-0">
         <div className="login-fon absolute inset-0" />
         <div className="bg-night-overlay absolute inset-0 bg-black/25" />
       </div>
@@ -132,17 +127,12 @@ export function DashboardScreen() {
         leaving={leaving}
       />
 
-      <MobileMainPanel
-        bottom={dockHeight + 24}
-        section={displaySection}
-        leaving={leaving}
-      />
+      <MobileMainPanel section={displaySection} leaving={leaving} />
 
       <MobileDock
         session={session}
         activeSection={section}
         onSelect={handleSelect}
-        onHeightChange={handleDockHeight}
         onLogout={() => {
           clearSession();
           router.push("/");

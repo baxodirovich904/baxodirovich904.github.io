@@ -46,10 +46,15 @@
   animation: fon-in 3000ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* One blur layer for the whole login/intro background. Dashboard stays sharp. */
+/* One blur layer for the login/intro background, a barely visible one for
+   the dashboard. */
 .login-scope .login-fon,
 .intro-curtain .login-fon {
   filter: blur(9px);
+}
+
+.dashboard-bg .login-fon {
+  filter: blur(2px);
 }
 
 @media (max-width: 1023px) {
@@ -641,6 +646,10 @@ html[data-theme="night"] .login-submit-glow {
     filter: none;
     transform: none;
   }
+}
+
+:root {
+  --dock-height: 60px;
 }
 
 /* Intro curtain: blurred site background + a single "Loading..." word.

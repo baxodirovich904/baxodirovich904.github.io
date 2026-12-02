@@ -29,13 +29,11 @@ export function MobileDock({
   activeSection,
   onSelect,
   onLogout,
-  onHeightChange,
 }: {
   session: Session;
   activeSection: string;
   onSelect: (label: string) => void;
   onLogout: () => void;
-  onHeightChange: (height: number) => void;
 }) {
   const [openGroup, setOpenGroup] = useState<string | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -58,13 +56,20 @@ export function MobileDock({
       return;
     }
 
-    const report = () => onHeightChange(dock.getBoundingClientRect().height);
+    // Write the height straight to a CSS variable so the main panel follows
+    // every animation frame without a React re-render or a second transition.
+    const report = () => {
+      document.documentElement.style.setProperty(
+        "--dock-height",
+        `${dock.getBoundingClientRect().height}px`,
+      );
+    };
     report();
 
     const observer = new ResizeObserver(report);
     observer.observe(dock);
     return () => observer.disconnect();
-  }, [onHeightChange]);
+  }, []);
 
   return (
     <div
