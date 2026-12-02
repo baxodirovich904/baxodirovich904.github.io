@@ -70,7 +70,7 @@ export function MobileDock({
     <div
       ref={dockRef}
       className={cn(
-        "dashboard-surface fixed inset-x-3 bottom-3 z-50 overflow-hidden rounded-[28px] bg-white/[0.09] shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)] backdrop-blur-2xl transition-[max-height] duration-500 ease-out lg:hidden",
+        "dashboard-surface fixed inset-x-3 bottom-3 z-50 overflow-hidden rounded-[28px] bg-white/[0.09] shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)] backdrop-blur-2xl transition-[max-height] duration-[900ms] ease-out lg:hidden",
         expanded
           ? profileOpen
             ? "max-h-[420px]"
@@ -100,7 +100,6 @@ export function MobileDock({
                     aria-current={isActive ? "page" : undefined}
                     onClick={() => {
                       onSelect(item.label);
-                      setOpenGroup(null);
                     }}
                     className={cn(
                       "flex h-10 w-full items-center gap-3 rounded-2xl px-3 text-xs font-medium transition-colors duration-300 ease-out",

@@ -177,10 +177,10 @@ export function ProfileCard({
 
       <div className="absolute inset-x-3.5 top-3 flex items-center justify-between">
         <div className="flex items-center gap-1">
-          <LoginThemeButton compact className="size-6 [&_svg]:size-3.5" />
           <span className="font-display text-[10px] font-semibold uppercase tracking-tight text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.6)]">
             Bus Management
           </span>
+          <LoginThemeButton compact className="size-6 [&_svg]:size-3.5" />
         </div>
 
         <div className="flex items-center gap-1.5 opacity-0 transition group-hover:opacity-100">

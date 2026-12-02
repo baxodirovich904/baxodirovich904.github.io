@@ -1,5 +1,6 @@
 "use client";
 
+import { flushSync } from "react-dom";
 import {
   createContext,
   useCallback,
@@ -55,22 +56,31 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const toggleTheme = useCallback(
     (origin?: HTMLElement | null) => {
       const next: Theme = theme === "day" ? "night" : "day";
-      setTheme(next);
 
       const rect = origin?.getBoundingClientRect();
       const x = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
       const y = rect ? rect.top + rect.height / 2 : window.innerHeight / 2;
 
-      const wave = document.createElement("div");
-      wave.className = "theme-wave";
-      wave.style.setProperty("--wave-x", `${x}px`);
-      wave.style.setProperty("--wave-y", `${y}px`);
-      wave.style.setProperty(
-        "--wave-color",
-        next === "night" ? "rgba(5, 7, 11, 0.88)" : "rgba(235, 238, 242, 0.42)",
-      );
-      document.body.appendChild(wave);
-      wave.addEventListener("animationend", () => wave.remove());
+      document.documentElement.style.setProperty("--wave-x", `${x}px`);
+      document.documentElement.style.setProperty("--wave-y", `${y}px`);
+
+      // A real ripple: two expanding rings after the reveal edge.
+      const ripple = document.createElement("div");
+      ripple.className = "theme-wave-ripple";
+      ripple.innerHTML =
+        '<span class="theme-wave-ring"></span><span class="theme-wave-ring theme-wave-ring--two"></span>';
+      document.body.appendChild(ripple);
+      window.setTimeout(() => ripple.remove(), 2000);
+
+      const apply = () => {
+        flushSync(() => setTheme(next));
+      };
+
+      if (document.startViewTransition) {
+        document.startViewTransition(apply);
+      } else {
+        apply();
+      }
     },
     [setTheme, theme],
   );

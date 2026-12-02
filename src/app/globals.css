@@ -765,24 +765,65 @@ html[data-theme="night"] .bg-night-overlay {
   background-color: rgba(0, 0, 0, 0.42);
 }
 
-@keyframes theme-wave {
+/* The new theme is revealed gradually by the wave, not all at once. */
+
+::view-transition-old(root) {
+  animation: none;
+}
+
+::view-transition-new(root) {
+  animation: theme-reveal 2400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes theme-reveal {
   from {
     clip-path: circle(0 at var(--wave-x) var(--wave-y));
-    opacity: 1;
   }
   to {
     clip-path: circle(150vmax at var(--wave-x) var(--wave-y));
-    opacity: 0;
   }
 }
 
-.theme-wave {
+.theme-wave-ripple {
   position: fixed;
   inset: 0;
-  z-index: 9999;
+  z-index: 9998;
+  overflow: hidden;
   pointer-events: none;
-  background: var(--wave-color);
-  animation: theme-wave 1800ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.theme-wave-ring {
+  position: absolute;
+  left: var(--wave-x);
+  top: var(--wave-y);
+  width: 40px;
+  height: 40px;
+  margin: -20px;
+  border-radius: 9999px;
+  border: 2px solid rgba(255, 255, 255, 0.38);
+  box-shadow:
+    0 0 22px rgba(255, 255, 255, 0.18),
+    inset 0 0 18px rgba(255, 255, 255, 0.12);
+  animation: theme-ring 2000ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.theme-wave-ring--two {
+  animation-delay: 220ms;
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+@keyframes theme-ring {
+  0% {
+    transform: scale(0.2);
+    opacity: 0.85;
+  }
+  45% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: scale(95);
+    opacity: 0;
+  }
 }
 
 html[data-theme="night"] .panel-window {
