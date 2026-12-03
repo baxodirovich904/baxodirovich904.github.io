@@ -30,7 +30,12 @@ export function loadWindows(): EditWindow[] {
     if (!Array.isArray(parsed)) {
       return [];
     }
-    return parsed.map((item) => ({ ...item, parentId: item.parentId ?? null }));
+    return parsed.map((item) => ({
+      ...item,
+      parentId: item.parentId ?? null,
+      w: Math.max(80, item.w),
+      h: Math.max(60, item.h),
+    }));
   } catch {
     return [];
   }
@@ -72,13 +77,28 @@ export function freeSpot(
   const limitH = Math.max(minY + 40, maxH - minY);
   const step = 24;
 
-  for (let y = minY; y <= limitH - h; y += step) {
-    for (let x = minX; x <= limitW - w; x += step) {
+  let best = { x: minX, y: minY };
+  let bestScore = Number.POSITIVE_INFINITY;
+
+  for (let y = minY; y <= Math.max(minY, limitH - h); y += step) {
+    for (let x = minX; x <= Math.max(minX, limitW - w); x += step) {
       const candidate = { x, y, w, h };
       if (!siblings.some((item) => collides(candidate, item))) {
         return { x, y };
       }
+      const score = siblings.reduce((total, item) => {
+        if (!collides(candidate, item)) {
+          return total;
+        }
+        const overlapX = Math.min(candidate.x + candidate.w, item.x + item.w) - Math.max(candidate.x, item.x);
+        const overlapY = Math.min(candidate.y + candidate.h, item.y + item.h) - Math.max(candidate.y, item.y);
+        return total + Math.max(0, overlapX) * Math.max(0, overlapY);
+      }, 0);
+      if (score < bestScore) {
+        bestScore = score;
+        best = { x, y };
+      }
     }
   }
-  return { x: minX, y: minY };
+  return best;
 }

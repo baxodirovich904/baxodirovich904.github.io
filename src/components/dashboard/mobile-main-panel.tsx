@@ -16,8 +16,10 @@ export function MobileMainPanel(editor: EditorPanelProps) {
     }
     const report = () => {
       const next = { w: panel.clientWidth, h: panel.clientHeight };
-      setSize(next);
-      onPanelSize(next);
+      if (next.w > 0 && next.h > 0) {
+        setSize(next);
+        onPanelSize(next);
+      }
     };
     report();
     const observer = new ResizeObserver(report);

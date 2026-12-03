@@ -125,33 +125,74 @@ export function DashboardScreen() {
     return { w: parent?.w ?? panelSize.w, h: parent?.h ?? panelSize.h };
   };
 
+  // Keep windows from stacking: a moved/resized window pushes its siblings
+  // into the nearest free place instead of being blocked.
+  const resolveCollisions = (list: EditWindow[], changedId: string) => {
+    const result = list.map((item) => ({ ...item }));
+    const changed = result.find((item) => item.id === changedId);
+    if (!changed) {
+      return result;
+    }
+
+    const bounds = boundsFor(changed);
+
+    if (changed.parentId && (changed.w > bounds.w - 16 || changed.h > bounds.h - 16)) {
+      changed.w = Math.min(changed.w, bounds.w - 16);
+      changed.h = Math.min(changed.h, bounds.h - 16);
+    }
+
+    result
+      .filter((item) => item.parentId === changed.parentId && item.id !== changedId)
+      .forEach((other) => {
+        if (!collides(changed, other)) {
+          return;
+        }
+        const spot = freeSpot(
+          result.filter((entry) => entry.id !== other.id),
+          other.parentId,
+          other.w,
+          other.h,
+          bounds.w,
+          bounds.h,
+        );
+        other.x = spot.x;
+        other.y = spot.y;
+      });
+
+    // Children of a resized parent must stay inside it.
+    result
+      .filter((item) => item.parentId === changedId)
+      .forEach((child) => {
+        child.w = Math.min(child.w, changed.w - 16);
+        child.h = Math.min(child.h, changed.h - 16);
+        child.x = Math.max(8, Math.min(changed.w - child.w - 8, child.x));
+        child.y = Math.max(8, Math.min(changed.h - child.h - 8, child.y));
+      });
+
+    return result;
+  };
+
   const moveWindow = (id: string, x: number, y: number) => {
-    const next = windows.map((item) => {
+    const mapped = windows.map((item) => {
       if (item.id !== id) {
         return item;
       }
       const bounds = boundsFor(item);
       const min = item.parentId ? 8 : WINDOW_MARGIN;
-      const candidate = {
+      return {
         ...item,
-        x: Math.max(min, Math.min(bounds.w - item.w - min, x)),
-        y: Math.max(min, Math.min(bounds.h - item.h - min, y)),
+        x: Math.max(min, Math.min(Math.max(min, bounds.w - item.w - min), x)),
+        y: Math.max(min, Math.min(Math.max(min, bounds.h - item.h - min), y)),
       };
-      const clash = windows.some(
-        (other) =>
-          other.id !== id &&
-          other.parentId === item.parentId &&
-          collides(candidate, other),
-      );
-      return clash ? item : candidate;
     });
+    const next = resolveCollisions(mapped, id);
     if (JSON.stringify(next) !== JSON.stringify(windows)) {
       commit(next);
     }
   };
 
   const styleWindow = (id: string, key: StyleKey, value: number) => {
-    const next = windows.map((item) => {
+    const mapped = windows.map((item) => {
       if (item.id !== id) {
         return item;
       }
@@ -164,14 +205,11 @@ export function DashboardScreen() {
       if (key === "h") {
         candidate.h = Math.max(60, Math.min(bounds.h - min * 2, value));
       }
-      const clash = windows.some(
-        (other) =>
-          other.id !== id &&
-          other.parentId === item.parentId &&
-          collides(candidate, other),
-      );
-      return clash ? item : candidate;
+      candidate.x = Math.max(min, Math.min(bounds.w - candidate.w - min, candidate.x));
+      candidate.y = Math.max(min, Math.min(bounds.h - candidate.h - min, candidate.y));
+      return candidate;
     });
+    const next = resolveCollisions(mapped, id);
     if (JSON.stringify(next) !== JSON.stringify(windows)) {
       commit(next);
     }
