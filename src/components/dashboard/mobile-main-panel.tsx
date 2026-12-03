@@ -1,14 +1,6 @@
 "use client";
 
-import { PanelContent } from "@/components/dashboard/panel-content";
-
-export function MobileMainPanel({
-  section,
-  leaving,
-}: {
-  section: string;
-  leaving: boolean;
-}) {
+export function MobileMainPanel() {
   return (
     <section
       aria-label="Asosiy oyna"
@@ -16,7 +8,6 @@ export function MobileMainPanel({
       style={{ bottom: "calc(var(--dock-height, 60px) + 24px)" }}
     >
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/[0.07] via-transparent to-black/25" />
-      <PanelContent section={section} leaving={leaving} />
     </section>
   );
 }
