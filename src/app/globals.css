@@ -673,7 +673,16 @@ html[data-theme="night"] .theme-switch[aria-checked="true"] {
   background-color: rgba(180, 195, 210, 0.32);
 }
 
+.editor-window {
+  background: rgba(255, 255, 255, var(--editor-opacity, 0.09));
+}
+
+html[data-theme="night"] .editor-window {
+  background: rgba(6, 8, 12, var(--editor-opacity, 0.09));
+}
+
 body,
+.editor-window,
 .glass-form,
 .glass-menu,
 .lang-trigger,

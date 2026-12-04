@@ -14,6 +14,8 @@ import {
   WINDOW_MARGIN,
   collides,
   freeSpot,
+  fromPxRect,
+  toPxRect,
   loadWindows,
   saveWindows,
   type EditWindow,
@@ -117,12 +119,39 @@ export function DashboardScreen() {
     setParentId(null);
   };
 
-  const boundsFor = (item: EditWindow) => {
-    if (!item.parentId) {
-      return panelSize;
-    }
-    const parent = windows.find((entry) => entry.id === item.parentId);
-    return { w: parent?.w ?? panelSize.w, h: parent?.h ?? panelSize.h };
+  // Geometry is stored as fractions of the panel so windows keep their shape
+  // and proportions when the sidebar opens/closes.
+  const toPxList = () => {
+    const ordered = [...windows].sort(
+      (a, b) => (a.parentId ? 1 : 0) - (b.parentId ? 1 : 0),
+    );
+    const pxList: EditWindow[] = [];
+    ordered.forEach((item) => {
+      const parentPx = item.parentId
+        ? pxList.find((entry) => entry.id === item.parentId)
+        : null;
+      const bounds = parentPx
+        ? { w: parentPx.w, h: parentPx.h }
+        : panelSize;
+      pxList.push(fromPxRect(item, toPxRect(item, bounds), bounds));
+    });
+    return pxList;
+  };
+
+  const fromPxList = (pxList: EditWindow[]) => {
+    const ordered = [...pxList].sort(
+      (a, b) => (a.parentId ? 1 : 0) - (b.parentId ? 1 : 0),
+    );
+    return ordered.map((pxItem) => {
+      const source = windows.find((entry) => entry.id === pxItem.id) ?? pxItem;
+      const parentPx = pxItem.parentId
+        ? ordered.find((entry) => entry.id === pxItem.parentId)
+        : null;
+      const bounds = parentPx
+        ? { w: parentPx.w, h: parentPx.h }
+        : panelSize;
+      return fromPxRect(source, pxItem, bounds);
+    });
   };
 
   // Keep windows from stacking: a moved/resized window pushes its siblings
@@ -134,12 +163,14 @@ export function DashboardScreen() {
       return result;
     }
 
-    const bounds = boundsFor(changed);
+    const parentPx = changed.parentId
+      ? result.find((item) => item.id === changed.parentId)
+      : null;
+    const bounds = parentPx ? { w: parentPx.w, h: parentPx.h } : panelSize;
+    const margin = changed.parentId ? 8 : WINDOW_MARGIN;
 
-    if (changed.parentId && (changed.w > bounds.w - 16 || changed.h > bounds.h - 16)) {
-      changed.w = Math.min(changed.w, bounds.w - 16);
-      changed.h = Math.min(changed.h, bounds.h - 16);
-    }
+    changed.w = Math.max(80, Math.min(bounds.w - margin * 2, changed.w));
+    changed.h = Math.max(60, Math.min(bounds.h - margin * 2, changed.h));
 
     result
       .filter((item) => item.parentId === changed.parentId && item.id !== changedId)
@@ -159,7 +190,6 @@ export function DashboardScreen() {
         other.y = spot.y;
       });
 
-    // Children of a resized parent must stay inside it.
     result
       .filter((item) => item.parentId === changedId)
       .forEach((child) => {
@@ -173,11 +203,15 @@ export function DashboardScreen() {
   };
 
   const moveWindow = (id: string, x: number, y: number) => {
-    const mapped = windows.map((item) => {
+    const pxList = toPxList();
+    const mapped = pxList.map((item) => {
       if (item.id !== id) {
         return item;
       }
-      const bounds = boundsFor(item);
+      const parentPx = item.parentId
+        ? pxList.find((entry) => entry.id === item.parentId)
+        : null;
+      const bounds = parentPx ? { w: parentPx.w, h: parentPx.h } : panelSize;
       const min = item.parentId ? 8 : WINDOW_MARGIN;
       return {
         ...item,
@@ -185,18 +219,22 @@ export function DashboardScreen() {
         y: Math.max(min, Math.min(Math.max(min, bounds.h - item.h - min), y)),
       };
     });
-    const next = resolveCollisions(mapped, id);
+    const next = fromPxList(resolveCollisions(mapped, id));
     if (JSON.stringify(next) !== JSON.stringify(windows)) {
       commit(next);
     }
   };
 
   const styleWindow = (id: string, key: StyleKey, value: number) => {
-    const mapped = windows.map((item) => {
+    const pxList = toPxList();
+    const mapped = pxList.map((item) => {
       if (item.id !== id) {
         return item;
       }
-      const bounds = boundsFor(item);
+      const parentPx = item.parentId
+        ? pxList.find((entry) => entry.id === item.parentId)
+        : null;
+      const bounds = parentPx ? { w: parentPx.w, h: parentPx.h } : panelSize;
       const min = item.parentId ? 8 : WINDOW_MARGIN;
       const candidate = { ...item, [key]: value };
       if (key === "w") {
@@ -209,7 +247,7 @@ export function DashboardScreen() {
       candidate.y = Math.max(min, Math.min(bounds.h - candidate.h - min, candidate.y));
       return candidate;
     });
-    const next = resolveCollisions(mapped, id);
+    const next = fromPxList(resolveCollisions(mapped, id));
     if (JSON.stringify(next) !== JSON.stringify(windows)) {
       commit(next);
     }
@@ -217,30 +255,41 @@ export function DashboardScreen() {
 
   const addWindow = () => {
     const target = parentId;
-    const parent = target ? windows.find((item) => item.id === target) : null;
+    const pxList = toPxList();
+    const parentPx = target
+      ? pxList.find((item) => item.id === target)
+      : null;
+    const bounds = parentPx ? { w: parentPx.w, h: parentPx.h } : panelSize;
+    const min = target ? 8 : WINDOW_MARGIN;
     const size = {
-      w: Math.min(defaults.w, (parent?.w ?? panelSize.w) - WINDOW_MARGIN * 2),
-      h: Math.min(defaults.h, (parent?.h ?? panelSize.h) - WINDOW_MARGIN * 2),
+      w: Math.max(80, Math.min(defaults.w, bounds.w - min * 2)),
+      h: Math.max(60, Math.min(defaults.h, bounds.h - min * 2)),
       opacity: defaults.opacity,
       radius: defaults.radius,
     };
     const spot = freeSpot(
-      windows,
+      pxList,
       target,
       size.w,
       size.h,
-      parent?.w ?? panelSize.w,
-      parent?.h ?? panelSize.h,
+      bounds.w,
+      bounds.h,
     );
-    const item: EditWindow = {
-      id: `w-${Date.now()}`,
+    const id = `w-${Date.now()}`;
+    const source: EditWindow = {
+      id,
       title: `Oyna ${windows.length + 1}`,
-      ...size,
-      ...spot,
+      x: 0,
+      y: 0,
+      w: 0,
+      h: 0,
+      opacity: size.opacity,
+      radius: size.radius,
       parentId: target,
     };
+    const item = fromPxRect(source, { ...size, ...spot }, bounds);
     commit([...windows, item]);
-    setSelectedId(item.id);
+    setSelectedId(id);
   };
 
   const removeWindow = () => {

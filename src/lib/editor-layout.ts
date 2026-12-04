@@ -12,6 +12,7 @@ export type EditWindow = {
 
 export const EDITOR_KEY = "bm-editor-windows";
 export const WINDOW_MARGIN = 16;
+export const REFERENCE_PANEL = { w: 1100, h: 860 };
 
 export const DEFAULT_STYLE = {
   w: 260,
@@ -30,12 +31,22 @@ export function loadWindows(): EditWindow[] {
     if (!Array.isArray(parsed)) {
       return [];
     }
-    return parsed.map((item) => ({
-      ...item,
-      parentId: item.parentId ?? null,
-      w: Math.max(80, item.w),
-      h: Math.max(60, item.h),
-    }));
+    return parsed.map((item) => {
+      const normalized =
+        item.w > 1 || item.h > 1
+          ? {
+              x: item.x / REFERENCE_PANEL.w,
+              y: item.y / REFERENCE_PANEL.h,
+              w: Math.max(80, item.w) / REFERENCE_PANEL.w,
+              h: Math.max(60, item.h) / REFERENCE_PANEL.h,
+            }
+          : item;
+      return {
+        ...item,
+        ...normalized,
+        parentId: item.parentId ?? null,
+      };
+    });
   } catch {
     return [];
   }
@@ -47,6 +58,32 @@ export function saveWindows(windows: EditWindow[]) {
   } catch {
     // Storage can be unavailable.
   }
+}
+
+export function toPxRect(
+  item: Pick<EditWindow, "x" | "y" | "w" | "h">,
+  bounds: { w: number; h: number },
+) {
+  return {
+    x: item.x * bounds.w,
+    y: item.y * bounds.h,
+    w: item.w * bounds.w,
+    h: item.h * bounds.h,
+  };
+}
+
+export function fromPxRect(
+  item: EditWindow,
+  rect: { x: number; y: number; w: number; h: number },
+  bounds: { w: number; h: number },
+): EditWindow {
+  return {
+    ...item,
+    x: bounds.w > 0 ? rect.x / bounds.w : 0,
+    y: bounds.h > 0 ? rect.y / bounds.h : 0,
+    w: bounds.w > 0 ? rect.w / bounds.w : 0.2,
+    h: bounds.h > 0 ? rect.h / bounds.h : 0.2,
+  };
 }
 
 export function collides(

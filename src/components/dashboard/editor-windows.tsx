@@ -1,7 +1,12 @@
 "use client";
 
-import { useRef, type MouseEvent, type PointerEvent } from "react";
-import { WINDOW_MARGIN, type EditWindow } from "@/lib/editor-layout";
+import {
+  useRef,
+  type CSSProperties,
+  type MouseEvent,
+  type PointerEvent,
+} from "react";
+import { WINDOW_MARGIN, toPxRect, type EditWindow } from "@/lib/editor-layout";
 
 export function EditorWindowsLayer({
   windows,
@@ -71,6 +76,7 @@ function WindowItem({
   const dragRef = useRef<{ dx: number; dy: number } | null>(null);
   const nested = windows.filter((child) => child.parentId === item.id);
   const margin = item.parentId ? 8 : WINDOW_MARGIN;
+  const px = toPxRect(item, bounds);
 
   const stop = (event: MouseEvent | PointerEvent) => event.stopPropagation();
 
@@ -81,8 +87,8 @@ function WindowItem({
       return;
     }
     dragRef.current = {
-      dx: event.clientX - rect.left - item.x,
-      dy: event.clientY - rect.top - item.y,
+      dx: event.clientX - rect.left - px.x,
+      dy: event.clientY - rect.top - px.y,
     };
     onSelect(item.id);
     try {
@@ -100,11 +106,11 @@ function WindowItem({
     const rect = layerRef.current.getBoundingClientRect();
     const x = Math.max(
       margin,
-      Math.min(bounds.w - item.w - margin, event.clientX - rect.left - dragRef.current.dx),
+      Math.min(bounds.w - px.w - margin, event.clientX - rect.left - dragRef.current.dx),
     );
     const y = Math.max(
       margin,
-      Math.min(bounds.h - item.h - margin, event.clientY - rect.top - dragRef.current.dy),
+      Math.min(bounds.h - px.h - margin, event.clientY - rect.top - dragRef.current.dy),
     );
     onMove(item.id, Math.round(x), Math.round(y));
   };
@@ -129,19 +135,19 @@ function WindowItem({
         stop(event);
         onActivate(item.id);
       }}
-      className="absolute cursor-move overflow-hidden text-white backdrop-blur-xl transition-[background-color,border-radius,box-shadow] duration-200"
+      className="editor-window absolute cursor-move overflow-hidden text-white backdrop-blur-xl transition-[background-color,border-radius,box-shadow] duration-200"
       style={{
-        left: item.x,
-        top: item.y,
-        width: item.w,
-        height: item.h,
+        left: px.x,
+        top: px.y,
+        width: px.w,
+        height: px.h,
         borderRadius: item.radius,
-        backgroundColor: `rgba(255, 255, 255, ${item.opacity})`,
+        "--editor-opacity": item.opacity,
         boxShadow:
           selectedId === item.id
             ? "inset 0 0 0 1px rgba(255,255,255,0.35), 0 20px 50px -30px rgba(0,0,0,0.9)"
             : "0 20px 50px -30px rgba(0,0,0,0.9)",
-      }}
+      } as CSSProperties}
     >
       <span className="block px-3 py-2 text-[11px] font-semibold opacity-80">
         {item.title}
@@ -155,7 +161,7 @@ function WindowItem({
           onActivate={onActivate}
           onMove={onMove}
           onClearParent={stop as () => void}
-          bounds={{ w: item.w, h: item.h }}
+          bounds={{ w: px.w, h: px.h }}
         />
       )}
     </div>

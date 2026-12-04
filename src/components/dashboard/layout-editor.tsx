@@ -13,6 +13,7 @@ import {
 import {
   DEFAULT_STYLE,
   WINDOW_MARGIN,
+  toPxRect,
   type EditWindow,
 } from "@/lib/editor-layout";
 
@@ -68,9 +69,18 @@ export function LayoutEditor({
   const parent = selected?.parentId
     ? windows.find((item) => item.id === selected.parentId)
     : null;
-  const style = selected ?? defaults;
-  const maxW = Math.max(120, (parent?.w ?? panelSize.w) - WINDOW_MARGIN * 2);
-  const maxH = Math.max(80, (parent?.h ?? panelSize.h) - WINDOW_MARGIN * 2);
+  const bounds = parent
+    ? { w: parent.w * panelSize.w, h: parent.h * panelSize.h }
+    : panelSize;
+  const style = selected
+    ? {
+        ...toPxRect(selected, bounds),
+        opacity: selected.opacity,
+        radius: selected.radius,
+      }
+    : defaults;
+  const maxW = Math.max(120, bounds.w - WINDOW_MARGIN * 2);
+  const maxH = Math.max(80, bounds.h - WINDOW_MARGIN * 2);
 
   const setStyle = (key: StyleKey, value: number) => {
     if (selected) {
