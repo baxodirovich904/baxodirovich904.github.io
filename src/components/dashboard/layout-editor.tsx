@@ -32,6 +32,7 @@ export function LayoutEditor({
   onRemove,
   onClear,
   onStyle,
+  onSimpleStyle,
   onUndo,
   onRedo,
 }: {
@@ -46,7 +47,8 @@ export function LayoutEditor({
   onAdd: () => void;
   onRemove: () => void;
   onClear: () => void;
-  onStyle: (id: string, key: StyleKey, value: number) => void;
+  onStyle: (id: string, key: "w" | "h", value: number) => void;
+  onSimpleStyle: (id: string, key: "opacity" | "radius", value: number) => void;
   onUndo: () => void;
   onRedo: () => void;
 }) {
@@ -83,10 +85,14 @@ export function LayoutEditor({
   const maxH = Math.max(80, bounds.h - WINDOW_MARGIN * 2);
 
   const setStyle = (key: StyleKey, value: number) => {
-    if (selected) {
-      onStyle(selected.id, key, value);
-    } else {
+    if (!selected) {
       onDefaults({ ...defaults, [key]: value });
+      return;
+    }
+    if (key === "opacity" || key === "radius") {
+      onSimpleStyle(selected.id, key, value);
+    } else {
+      onStyle(selected.id, key, value);
     }
   };
 

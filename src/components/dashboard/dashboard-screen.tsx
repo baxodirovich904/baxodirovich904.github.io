@@ -150,7 +150,7 @@ export function DashboardScreen() {
       const bounds = parentPx
         ? { w: parentPx.w, h: parentPx.h }
         : panelSize;
-      return fromPxRect(source, pxItem, bounds);
+      return fromPxRect({ ...source, ...pxItem }, pxItem, bounds);
     });
   };
 
@@ -167,10 +167,6 @@ export function DashboardScreen() {
       ? result.find((item) => item.id === changed.parentId)
       : null;
     const bounds = parentPx ? { w: parentPx.w, h: parentPx.h } : panelSize;
-    const margin = changed.parentId ? 8 : WINDOW_MARGIN;
-
-    changed.w = Math.max(80, Math.min(bounds.w - margin * 2, changed.w));
-    changed.h = Math.max(60, Math.min(bounds.h - margin * 2, changed.h));
 
     result
       .filter((item) => item.parentId === changed.parentId && item.id !== changedId)
@@ -220,6 +216,15 @@ export function DashboardScreen() {
       };
     });
     const next = fromPxList(resolveCollisions(mapped, id));
+    if (JSON.stringify(next) !== JSON.stringify(windows)) {
+      commit(next);
+    }
+  };
+
+  const simpleStyle = (id: string, key: "opacity" | "radius", value: number) => {
+    const next = windows.map((item) =>
+      item.id === id ? { ...item, [key]: value } : item,
+    );
     if (JSON.stringify(next) !== JSON.stringify(windows)) {
       commit(next);
     }
@@ -397,6 +402,7 @@ export function DashboardScreen() {
             setParentId(null);
           }}
           onStyle={styleWindow}
+          onSimpleStyle={simpleStyle}
           onUndo={undo}
           onRedo={redo}
         />
