@@ -133,7 +133,7 @@ export function DashboardScreen() {
       const bounds = parentPx
         ? { w: parentPx.w, h: parentPx.h }
         : panelSize;
-      pxList.push(fromPxRect(item, toPxRect(item, bounds), bounds));
+      pxList.push({ ...item, ...toPxRect(item, bounds) });
     });
     return pxList;
   };
