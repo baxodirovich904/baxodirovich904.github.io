@@ -135,7 +135,7 @@ function WindowItem({
         stop(event);
         onActivate(item.id);
       }}
-      className="editor-window absolute cursor-move overflow-hidden text-white backdrop-blur-xl transition-[background-color,border-radius,box-shadow] duration-200"
+      className="editor-window absolute cursor-move overflow-hidden text-white transition-[background-color,border-radius,box-shadow] duration-200"
       style={{
         left: px.x,
         top: px.y,
