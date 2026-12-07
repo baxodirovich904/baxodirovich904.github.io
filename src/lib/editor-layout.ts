@@ -1,4 +1,4 @@
-export type EditWindow = {
+﻿export type EditWindow = {
   id: string;
   title: string;
   x: number;
@@ -18,63 +18,14 @@ export const DEFAULT_STYLE = {
   w: 260,
   h: 150,
   opacity: 0.09,
-  radius: 22,
+  radius: 28,
 };
-
-// Section windows shown before any local edits. Coordinates are fractions
-// of the main panel, so they adapt to the sidebar and to mobile screens.
-export const SECTION_WINDOWS: EditWindow[] = [
-  {
-    id: "section-home",
-    title: "Bosh sahifa",
-    x: 0.015,
-    y: 0.019,
-    w: 0.47,
-    h: 0.46,
-    opacity: 0.09,
-    radius: 22,
-    parentId: null,
-  },
-  {
-    id: "section-report",
-    title: "Hisobot shakillantirish",
-    x: 0.507,
-    y: 0.019,
-    w: 0.47,
-    h: 0.46,
-    opacity: 0.09,
-    radius: 22,
-    parentId: null,
-  },
-  {
-    id: "section-revenue",
-    title: "Tushum tahlili",
-    x: 0.015,
-    y: 0.511,
-    w: 0.47,
-    h: 0.46,
-    opacity: 0.09,
-    radius: 22,
-    parentId: null,
-  },
-  {
-    id: "section-carriers",
-    title: "Tashuvchilar",
-    x: 0.507,
-    y: 0.511,
-    w: 0.47,
-    h: 0.46,
-    opacity: 0.09,
-    radius: 22,
-    parentId: null,
-  },
-];
 
 export function loadWindows(): EditWindow[] {
   try {
     const raw = window.localStorage.getItem(EDITOR_KEY);
     if (!raw) {
-      return SECTION_WINDOWS.map((item) => ({ ...item }));
+      return [];
     }
     const parsed = JSON.parse(raw) as EditWindow[];
     if (!Array.isArray(parsed)) {

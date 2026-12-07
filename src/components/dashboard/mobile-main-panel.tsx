@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useRef, useState } from "react";
 import { EditorWindowsLayer } from "@/components/dashboard/editor-windows";
@@ -31,9 +31,10 @@ export function MobileMainPanel(editor: EditorPanelProps) {
     <section
       ref={panelRef}
       aria-label="Asosiy oyna"
-      className="fixed left-3 right-3 top-3 z-40 overflow-hidden lg:hidden"
+      className="dashboard-surface fixed left-3 right-3 top-3 z-40 overflow-hidden rounded-[28px] bg-white/[0.09] shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)] backdrop-blur-2xl lg:hidden"
       style={{ bottom: "calc(var(--dock-height, 60px) + 24px)" }}
     >
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/[0.07] via-transparent to-black/25" />
       <EditorWindowsLayer
         windows={editor.windows}
         parentId={editor.parentId}

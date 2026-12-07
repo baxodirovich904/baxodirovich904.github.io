@@ -81,8 +81,8 @@ export function Sidebar({
   return (
     <aside
       className={cn(
-        "dashboard-surface fixed left-4 z-50 hidden flex-col overflow-hidden rounded-[28px] bg-white/[0.09] shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)] backdrop-blur-2xl transition-[width,top,bottom,transform] duration-500 ease-out lg:flex",
-        collapsed ? "bottom-6 top-6 w-[56px]" : "bottom-4 top-4 w-[288px]",
+        "dashboard-surface fixed left-4 z-50 hidden max-h-[calc(100vh-2rem)] flex-col overflow-hidden rounded-[28px] bg-white/[0.09] shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)] backdrop-blur-2xl transition-[width,top,transform] duration-500 ease-out lg:flex",
+        collapsed ? "top-6 w-[56px]" : "top-4 w-[288px]",
         open ? "translate-x-0" : "-translate-x-full",
         "lg:translate-x-0",
       )}
@@ -120,7 +120,7 @@ export function Sidebar({
         </button>
       </div>
 
-      <nav className="sidebar-nav relative min-h-0 flex-1 px-3 pb-2 pt-1">
+      <nav className="sidebar-nav relative shrink-0 px-3 pb-2 pt-1">
         {visibleGroups.map(({ group, items }) => {
           const groupIndex = order++;
 
@@ -197,7 +197,7 @@ export function Sidebar({
       <div
         className={cn(
           "relative shrink-0 px-3 transition-all duration-300 ease-out",
-          collapsed ? "h-[76px] pb-2" : "h-[172px] pb-3",
+          collapsed ? "pb-2 pt-1" : "pb-3 pt-2",
         )}
       >
         <ProfileCard
