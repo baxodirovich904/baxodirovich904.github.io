@@ -445,17 +445,18 @@ html[data-theme="night"] .login-submit-glow {
   display: none;
 }
 
-/* Hovering an open menu item shows an active-looking window that is more
-   blurred than the regular active one. */
+/* Hovering an open menu item shows an active-looking, more blurred window.
+   The regular active item has no blur or shadow of its own. */
 .sidebar-item--open {
   isolation: isolate;
   box-shadow: none;
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 .sidebar-item--open:hover {
   background-color: rgba(255, 255, 255, 0.16);
+  box-shadow: none;
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   Bell,
   Building2,
@@ -74,23 +74,28 @@ export function Sidebar({
   }));
 
   const navRef = useRef<HTMLElement>(null);
-  const indicatorRef = useRef<HTMLSpanElement>(null);
+  const [indicatorStyle, setIndicatorStyle] = useState<CSSProperties>({
+    opacity: 0,
+  });
 
   useEffect(() => {
     const nav = navRef.current;
-    const indicator = indicatorRef.current;
-    if (!nav || !indicator) {
+    if (!nav) {
       return;
     }
     const update = () => {
       const active = nav.querySelector<HTMLElement>('[aria-current="page"]');
       if (!active) {
-        indicator.style.opacity = "0";
+        setIndicatorStyle({ opacity: 0 });
         return;
       }
-      indicator.style.opacity = "1";
-      indicator.style.transform = `translateY(${active.offsetTop}px)`;
-      indicator.style.height = `${active.offsetHeight}px`;
+      setIndicatorStyle({
+        opacity: 1,
+        top: active.offsetTop,
+        left: active.offsetLeft,
+        width: active.offsetWidth,
+        height: active.offsetHeight,
+      });
     };
     const frame = window.requestAnimationFrame(update);
     const observer = new ResizeObserver(update);
@@ -149,11 +154,11 @@ export function Sidebar({
 
       <nav ref={navRef} className="sidebar-nav relative shrink-0 px-3 pb-2 pt-1">
         <span
-          ref={indicatorRef}
           aria-hidden="true"
+          style={indicatorStyle}
           className={cn(
-            "pointer-events-none absolute z-0 bg-white/[0.12] opacity-0 transition-[transform,height,opacity] duration-300 ease-out",
-            collapsed ? "left-[-2px] w-9 rounded-full" : "left-3 right-3 rounded-2xl",
+            "pointer-events-none absolute z-0 bg-white/[0.12] transition-[top,left,width,height,opacity] duration-300 ease-out",
+            collapsed ? "rounded-full" : "rounded-2xl",
           )}
         />
         {visibleGroups.map(({ group, items }) => {
