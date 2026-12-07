@@ -27,10 +27,12 @@ export function loadWindows(): EditWindow[] {
     if (!raw) {
       return [];
     }
-    const parsed = JSON.parse(raw) as EditWindow[];
-    if (!Array.isArray(parsed)) {
+    const stored = JSON.parse(raw) as EditWindow[];
+    if (!Array.isArray(stored)) {
       return [];
     }
+    // Drop the old default section windows saved by earlier deployments.
+    const parsed = stored.filter((item) => !String(item.id).startsWith("section-"));
     return parsed.map((item) => {
       const normalized =
         item.w > 1 || item.h > 1
