@@ -445,6 +445,20 @@ html[data-theme="night"] .login-submit-glow {
   display: none;
 }
 
+/* Hovering an open menu item shows an active-looking window that is more
+   blurred than the regular active one. */
+.sidebar-item--open {
+  isolation: isolate;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.sidebar-item--open:hover {
+  background-color: rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
 .sidebar-title,
 .sidebar-group,
 .sidebar-label {
