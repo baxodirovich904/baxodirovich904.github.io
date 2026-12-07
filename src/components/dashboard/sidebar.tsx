@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import {
   Bell,
   Building2,
@@ -72,6 +73,34 @@ export function Sidebar({
     items: navItems.filter((item) => item.group === group),
   }));
 
+  const navRef = useRef<HTMLElement>(null);
+  const indicatorRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const nav = navRef.current;
+    const indicator = indicatorRef.current;
+    if (!nav || !indicator) {
+      return;
+    }
+    const update = () => {
+      const active = nav.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!active) {
+        indicator.style.opacity = "0";
+        return;
+      }
+      indicator.style.opacity = "1";
+      indicator.style.transform = `translateY(${active.offsetTop}px)`;
+      indicator.style.height = `${active.offsetHeight}px`;
+    };
+    const frame = window.requestAnimationFrame(update);
+    const observer = new ResizeObserver(update);
+    observer.observe(nav);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [activeSection, collapsed, reveal]);
+
   const appear = (index: number) => ({
     animationDelay: `${140 + index * 45}ms`,
   });
@@ -87,8 +116,6 @@ export function Sidebar({
         "lg:translate-x-0",
       )}
     >
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/[0.07] via-transparent to-black/25" />
-
       <div
         className={cn(
           "sidebar-head relative flex h-[72px] shrink-0 items-center transition-all duration-300",
@@ -120,7 +147,15 @@ export function Sidebar({
         </button>
       </div>
 
-      <nav className="sidebar-nav relative shrink-0 px-3 pb-2 pt-1">
+      <nav ref={navRef} className="sidebar-nav relative shrink-0 px-3 pb-2 pt-1">
+        <span
+          ref={indicatorRef}
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute z-0 bg-white/[0.12] opacity-0 transition-[transform,height,opacity] duration-300 ease-out",
+            collapsed ? "left-[-2px] w-9 rounded-full" : "left-3 right-3 rounded-2xl",
+          )}
+        />
         {visibleGroups.map(({ group, items }) => {
           const groupIndex = order++;
 
@@ -153,18 +188,18 @@ export function Sidebar({
                       }}
                       style={appear(itemIndex)}
                       className={cn(
-                        "sidebar-item group relative flex items-center text-xs font-medium transition-[width,margin,background-color,color,border-radius,padding] duration-300 ease-out",
+                        "sidebar-item group relative z-10 flex items-center text-xs font-medium transition-[width,margin,background-color,color,border-radius,padding] duration-300 ease-out",
                         collapsed
                           ? cn(
                               "ml-[-2px] size-9 justify-start gap-0 rounded-full pl-[9px] pr-0",
                               isActive
-                                ? "bg-white/[0.12] text-white"
+                                ? "text-white"
                                 : "text-white/75 hover:text-white",
                             )
                           : cn(
                               "sidebar-item--open h-9 w-full gap-3 rounded-2xl px-3",
                               isActive
-                                ? "bg-white/[0.12] text-white"
+                                ? "text-white"
                                 : "text-white/75 hover:text-white",
                             ),
                         reveal && "nav-appear",
@@ -173,7 +208,7 @@ export function Sidebar({
                       <Icon
                         className={cn(
                           "size-[18px] shrink-0 transition-transform duration-300 ease-out",
-                          collapsed && "scale-110 group-hover:scale-125",
+                          collapsed && "scale-110 group-hover:scale-150",
                           isActive ? "text-white" : "text-white/70",
                         )}
                       />
