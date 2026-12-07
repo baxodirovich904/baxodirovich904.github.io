@@ -81,8 +81,8 @@ export function Sidebar({
   return (
     <aside
       className={cn(
-        "dashboard-surface fixed left-4 z-50 hidden max-h-[calc(100vh-2rem)] flex-col overflow-hidden rounded-[28px] bg-white/[0.09] shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)] backdrop-blur-2xl transition-[width,top,transform] duration-500 ease-out lg:flex",
-        collapsed ? "top-6 w-[56px]" : "top-4 w-[288px]",
+        "dashboard-surface fixed left-4 top-1/2 z-50 hidden max-h-[calc(100vh-2rem)] -translate-y-1/2 flex-col overflow-hidden rounded-[28px] bg-white/[0.09] shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)] backdrop-blur-2xl transition-[width,transform] duration-500 ease-out lg:flex",
+        collapsed ? "w-[56px]" : "w-[288px]",
         open ? "translate-x-0" : "-translate-x-full",
         "lg:translate-x-0",
       )}
@@ -196,8 +196,8 @@ export function Sidebar({
 
       <div
         className={cn(
-          "relative shrink-0 px-3 transition-all duration-300 ease-out",
-          collapsed ? "pb-2 pt-1" : "pb-3 pt-2",
+          "relative shrink-0 transition-all duration-300 ease-out",
+          collapsed ? "px-0 pb-2 pt-2" : "px-3 pb-3 pt-2",
         )}
       >
         <ProfileCard

@@ -54,7 +54,7 @@
 }
 
 .dashboard-bg .login-fon {
-  filter: blur(6px);
+  filter: none;
 }
 
 @media (max-width: 1023px) {
