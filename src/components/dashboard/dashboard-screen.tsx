@@ -140,8 +140,8 @@ export function DashboardScreen() {
     setParentId(null);
   };
 
-  // Windows are stored in pixels with a fixed distance from the panel's right
-  // edge, so they keep their size and right position when the sidebar toggles.
+  // Geometry is stored as fractions of the panel so windows move and scale
+  // together with it when the sidebar opens/closes.
   const toPxList = () => {
     const ordered = [...windows].sort(
       (a, b) => (a.parentId ? 1 : 0) - (b.parentId ? 1 : 0),
@@ -318,6 +318,23 @@ export function DashboardScreen() {
     setSelectedId(id);
   };
 
+  const duplicateWindow = () => {
+    const source = windows.find((item) => item.id === selectedId);
+    if (!source) {
+      return;
+    }
+    const id = `w-${Date.now()}-${windows.length}`;
+    const copy: EditWindow = {
+      ...source,
+      id,
+      title: `${source.title} nusxasi`,
+      x: Math.min(1 - source.w - 0.016, source.x + 0.03),
+      y: Math.min(1 - source.h - 0.016, source.y + 0.03),
+    };
+    commit([...windows, copy]);
+    setSelectedId(copy.id);
+  };
+
   const removeWindow = () => {
     if (!selectedId) {
       return;
@@ -416,6 +433,7 @@ export function DashboardScreen() {
           canUndo={historyIndex > 0}
           canRedo={historyIndex < history.length - 1}
           onAdd={addWindow}
+          onDuplicate={duplicateWindow}
           onRemove={removeWindow}
           onClear={() => {
             commit([]);

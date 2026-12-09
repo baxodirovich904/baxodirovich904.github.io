@@ -689,17 +689,14 @@ html[data-theme="night"] .theme-switch[aria-checked="true"] {
   background-color: rgba(180, 195, 210, 0.32);
 }
 
-/* The dashboard panel already blurs the background once; a second
-   backdrop-filter here produced faint vertical seams on the windows. */
+/* Added windows use the same glass surface as the main panel. */
 .editor-window {
   isolation: isolate;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
   background: rgba(255, 255, 255, var(--editor-opacity, 0.09));
 }
 
 html[data-theme="night"] .editor-window {
-  background: rgba(6, 8, 12, var(--editor-opacity, 0.09));
+  background: rgba(6, 8, 12, var(--editor-opacity-night, 0.16));
 }
 
 body,

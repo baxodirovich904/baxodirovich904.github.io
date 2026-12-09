@@ -8,8 +8,6 @@
   opacity: number;
   radius: number;
   parentId: string | null;
-  /** Distance from the panel's right edge, in pixels. Keeps that edge fixed. */
-  right?: number;
 };
 
 export const EDITOR_KEY = "bm-editor-windows";
@@ -30,15 +28,20 @@ function normalizeList(list: EditWindow[]): EditWindow[] {
   return list
     .filter((item) => !String(item.id).startsWith("section-"))
     .map((item) => {
-      const legacy = item.w <= 1 && item.h <= 1;
-      const x = legacy ? item.x * REFERENCE_PANEL.w : item.x;
-      const y = legacy ? item.y * REFERENCE_PANEL.h : item.y;
-      const w = legacy
-        ? Math.max(80, item.w * REFERENCE_PANEL.w)
-        : Math.max(80, item.w);
-      const h = legacy
-        ? Math.max(60, item.h * REFERENCE_PANEL.h)
-        : Math.max(60, item.h);
+      const px = item.w > 1 || item.h > 1;
+      const wPx = px ? item.w : item.w * REFERENCE_PANEL.w;
+      const hPx = px ? item.h : item.h * REFERENCE_PANEL.h;
+      const oldRight = (item as EditWindow & { right?: number }).right;
+      const xPx = px
+        ? typeof oldRight === "number"
+          ? REFERENCE_PANEL.w - oldRight - wPx
+          : item.x
+        : item.x * REFERENCE_PANEL.w;
+      const yPx = px ? item.y : item.y * REFERENCE_PANEL.h;
+      const w = Math.max(0.02, wPx / REFERENCE_PANEL.w);
+      const h = Math.max(0.02, hPx / REFERENCE_PANEL.h);
+      const x = Math.max(0, xPx / REFERENCE_PANEL.w);
+      const y = Math.max(0, yPx / REFERENCE_PANEL.h);
       return {
         ...item,
         x,
@@ -46,10 +49,6 @@ function normalizeList(list: EditWindow[]): EditWindow[] {
         w,
         h,
         parentId: item.parentId ?? null,
-        right:
-          typeof item.right === "number"
-            ? item.right
-            : Math.max(0, REFERENCE_PANEL.w - x - w),
       };
     });
 }
@@ -88,17 +87,14 @@ export function saveWindowsBySection(map: WindowsBySection) {
 }
 
 export function toPxRect(
-  item: Pick<EditWindow, "x" | "y" | "w" | "h" | "right">,
+  item: Pick<EditWindow, "x" | "y" | "w" | "h">,
   bounds: { w: number; h: number },
 ) {
   return {
-    x:
-      typeof item.right === "number"
-        ? bounds.w - item.right - item.w
-        : item.x,
-    y: item.y,
-    w: item.w,
-    h: item.h,
+    x: item.x * bounds.w,
+    y: item.y * bounds.h,
+    w: item.w * bounds.w,
+    h: item.h * bounds.h,
   };
 }
 
@@ -109,11 +105,10 @@ export function fromPxRect(
 ): EditWindow {
   return {
     ...item,
-    x: rect.x,
-    y: rect.y,
-    w: rect.w,
-    h: rect.h,
-    right: bounds.w - rect.x - rect.w,
+    x: bounds.w > 0 ? rect.x / bounds.w : 0,
+    y: bounds.h > 0 ? rect.y / bounds.h : 0,
+    w: bounds.w > 0 ? rect.w / bounds.w : 0.2,
+    h: bounds.h > 0 ? rect.h / bounds.h : 0.2,
   };
 }
 
