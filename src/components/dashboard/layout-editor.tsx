@@ -15,7 +15,6 @@ import {
   WINDOW_MARGIN,
   toPxRect,
   type EditWindow,
-  type PanelStyle,
 } from "@/lib/editor-layout";
 
 type StyleKey = "w" | "h" | "opacity" | "radius";
@@ -25,11 +24,6 @@ export function LayoutEditor({
   selectedId,
   parentId,
   panelSize,
-  collapsed,
-  panelStyle,
-  panelSelected,
-  onPanelStyle,
-  onPanelSelect,
   defaults,
   onDefaults,
   canUndo,
@@ -46,11 +40,6 @@ export function LayoutEditor({
   selectedId: string | null;
   parentId: string | null;
   panelSize: { w: number; h: number };
-  collapsed: boolean;
-  panelStyle: PanelStyle;
-  panelSelected: boolean;
-  onPanelStyle: (style: PanelStyle) => void;
-  onPanelSelect: () => void;
   defaults: typeof DEFAULT_STYLE;
   onDefaults: (defaults: typeof DEFAULT_STYLE) => void;
   canUndo: boolean;
@@ -82,48 +71,21 @@ export function LayoutEditor({
   const parent = selected?.parentId
     ? windows.find((item) => item.id === selected.parentId)
     : null;
-  const isMobile =
-    typeof window !== "undefined" && window.innerWidth < 1024;
-  const panelBounds = isMobile
-    ? { w: window.innerWidth - 24, h: window.innerHeight - 96 }
-    : {
-        w: window.innerWidth - (collapsed ? 88 : 320) - 16,
-        h: window.innerHeight - 32,
-      };
-  const bounds = selected
-    ? parent
-      ? { w: parent.w * panelSize.w, h: parent.h * panelSize.h }
-      : panelSize
-    : panelBounds;
+  const bounds = parent
+    ? { w: parent.w * panelSize.w, h: parent.h * panelSize.h }
+    : panelSize;
   const style = selected
     ? {
         ...toPxRect(selected, bounds),
         opacity: selected.opacity,
         radius: selected.radius,
       }
-    : panelSelected
-      ? {
-          opacity: panelStyle.opacity,
-          radius: panelStyle.radius,
-          w: panelStyle.w * panelBounds.w,
-          h: panelStyle.h * panelBounds.h,
-        }
-      : defaults;
+    : defaults;
   const maxW = Math.max(120, bounds.w - WINDOW_MARGIN * 2);
   const maxH = Math.max(80, bounds.h - WINDOW_MARGIN * 2);
 
   const setStyle = (key: StyleKey, value: number) => {
     if (!selected) {
-      if (panelSelected) {
-        if (key === "w") {
-          onPanelStyle({ ...panelStyle, w: value / panelBounds.w });
-        } else if (key === "h") {
-          onPanelStyle({ ...panelStyle, h: value / panelBounds.h });
-        } else {
-          onPanelStyle({ ...panelStyle, [key]: value });
-        }
-        return;
-      }
       onDefaults({ ...defaults, [key]: value });
       return;
     }
@@ -208,13 +170,6 @@ export function LayoutEditor({
         </p>
         <button
           type="button"
-          onClick={onPanelSelect}
-          className="rounded-lg bg-white/10 px-2 py-1 text-[9px] transition hover:bg-white/20"
-        >
-          Asosiy oyna
-        </button>
-        <button
-          type="button"
           onClick={() => setOpen(false)}
           aria-label="Yopish"
           className="text-white/60 transition hover:text-white"
@@ -228,9 +183,7 @@ export function LayoutEditor({
           ? `Ichiga oyna: ${windows.find((item) => item.id === parentId)?.title ?? ""}`
           : selected
             ? `Tanlangan: ${selected.title}`
-            : panelSelected
-              ? "Tanlangan: Asosiy oyna"
-              : "Yangi oyna uchun sozlamalar"}
+            : "Yangi oyna uchun sozlamalar"}
       </p>
 
       <div className="mb-2 grid grid-cols-3 gap-1.5">

@@ -18,10 +18,7 @@ import {
   toPxRect,
   loadWindows,
   saveWindows,
-  loadPanelStyle,
-  savePanelStyle,
   type EditWindow,
-  type PanelStyle,
 } from "@/lib/editor-layout";
 import {
   clearSession,
@@ -46,13 +43,6 @@ export function DashboardScreen() {
   const [parentId, setParentId] = useState<string | null>(null);
   const [defaults, setDefaults] = useState(DEFAULT_STYLE);
   const [panelSize, setPanelSize] = useState({ w: 1100, h: 860 });
-  const [panelStyle, setPanelStyle] = useState<PanelStyle>({
-    opacity: DEFAULT_STYLE.opacity,
-    radius: DEFAULT_STYLE.radius,
-    w: 1,
-    h: 1,
-  });
-  const [panelSelected, setPanelSelected] = useState(true);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
@@ -93,7 +83,6 @@ export function DashboardScreen() {
       const saved = loadWindows();
       setWindows(saved);
       setHistory([saved]);
-      setPanelStyle(loadPanelStyle());
     });
 
     return () => window.cancelAnimationFrame(frame);
@@ -116,7 +105,6 @@ export function DashboardScreen() {
     saveWindows(next);
     setSelectedId(null);
     setParentId(null);
-    setPanelSelected(true);
   };
 
   const redo = () => {
@@ -129,7 +117,6 @@ export function DashboardScreen() {
     saveWindows(next);
     setSelectedId(null);
     setParentId(null);
-    setPanelSelected(true);
   };
 
   // Geometry is stored as fractions of the panel so windows keep their shape
@@ -243,16 +230,6 @@ export function DashboardScreen() {
     }
   };
 
-  const changePanelStyle = (next: PanelStyle) => {
-    setPanelStyle(next);
-    savePanelStyle(next);
-    setDefaults({
-      ...defaults,
-      opacity: next.opacity,
-      radius: next.radius,
-    });
-  };
-
   const styleWindow = (id: string, key: StyleKey, value: number) => {
     const pxList = toPxList();
     const mapped = pxList.map((item) => {
@@ -292,8 +269,8 @@ export function DashboardScreen() {
     const size = {
       w: Math.max(80, Math.min(defaults.w, bounds.w - min * 2)),
       h: Math.max(60, Math.min(defaults.h, bounds.h - min * 2)),
-      opacity: panelStyle.opacity,
-      radius: panelStyle.radius,
+      opacity: defaults.opacity,
+      radius: defaults.radius,
     };
     const spot = freeSpot(
       pxList,
@@ -356,24 +333,16 @@ export function DashboardScreen() {
     windows,
     selectedId,
     parentId,
-    panelStyle,
-    panelSelected,
-    onSelect: (id: string) => {
-      setSelectedId(id);
-      setPanelSelected(false);
-    },
+    onSelect: (id: string) => setSelectedId(id),
     onActivate: (id: string) => {
       setSelectedId(id);
       setParentId(id);
-      setPanelSelected(false);
     },
     onMove: moveWindow,
     onClearParent: () => {
       setParentId(null);
       setSelectedId(null);
-      setPanelSelected(true);
     },
-    onPanelSelect: () => setPanelSelected(true),
     onPanelSize: setPanelSize,
   };
 
@@ -421,11 +390,6 @@ export function DashboardScreen() {
           selectedId={selectedId}
           parentId={parentId}
           panelSize={panelSize}
-          collapsed={collapsed}
-          panelStyle={panelStyle}
-          panelSelected={panelSelected}
-          onPanelStyle={changePanelStyle}
-          onPanelSelect={() => setPanelSelected(true)}
           defaults={defaults}
           onDefaults={setDefaults}
           canUndo={historyIndex > 0}
