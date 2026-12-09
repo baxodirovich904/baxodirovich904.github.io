@@ -140,8 +140,8 @@ export function DashboardScreen() {
     setParentId(null);
   };
 
-  // Windows are stored in pixels with a fixed distance from the panel's right
-  // edge, so they keep their size and right position when the sidebar toggles.
+  // Left/right offsets are in pixels like the panel's own sides: the left
+  // follows the sidebar, the right stays put and the window widens with it.
   const toPxList = () => {
     const ordered = [...windows].sort(
       (a, b) => (a.parentId ? 1 : 0) - (b.parentId ? 1 : 0),

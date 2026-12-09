@@ -8,7 +8,7 @@
   opacity: number;
   radius: number;
   parentId: string | null;
-  /** Distance from the panel's right edge, in pixels. Keeps that edge fixed. */
+  /** Pixels from the panel's right edge, like the panel's own right side. */
   right?: number;
 };
 
@@ -30,15 +30,14 @@ function normalizeList(list: EditWindow[]): EditWindow[] {
   return list
     .filter((item) => !String(item.id).startsWith("section-"))
     .map((item) => {
-      const legacy = item.w <= 1 && item.h <= 1;
-      const x = legacy ? item.x * REFERENCE_PANEL.w : item.x;
-      const y = legacy ? item.y * REFERENCE_PANEL.h : item.y;
-      const w = legacy
-        ? Math.max(80, item.w * REFERENCE_PANEL.w)
-        : Math.max(80, item.w);
-      const h = legacy
-        ? Math.max(60, item.h * REFERENCE_PANEL.h)
-        : Math.max(60, item.h);
+      const anchored = typeof item.right === "number";
+      const x = anchored ? item.x : item.x * REFERENCE_PANEL.w;
+      const yIsPx = anchored && item.h > 1;
+      const y = yIsPx ? item.y / REFERENCE_PANEL.h : item.y;
+      const w = anchored
+        ? item.w
+        : Math.max(80, item.w * REFERENCE_PANEL.w);
+      const h = yIsPx ? item.h / REFERENCE_PANEL.h : Math.max(60, item.h);
       return {
         ...item,
         x,
@@ -88,17 +87,16 @@ export function saveWindowsBySection(map: WindowsBySection) {
 }
 
 export function toPxRect(
-  item: Pick<EditWindow, "x" | "y" | "w" | "h" | "right">,
+  item: Pick<EditWindow, "x" | "y" | "h" | "right">,
   bounds: { w: number; h: number },
 ) {
+  const right = item.right ?? 0;
+  const x = Math.min(item.x, Math.max(0, bounds.w - right - 40));
   return {
-    x:
-      typeof item.right === "number"
-        ? bounds.w - item.right - item.w
-        : item.x,
-    y: item.y,
-    w: item.w,
-    h: item.h,
+    x,
+    y: item.y * bounds.h,
+    w: Math.max(40, bounds.w - x - right),
+    h: item.h * bounds.h,
   };
 }
 
@@ -110,9 +108,9 @@ export function fromPxRect(
   return {
     ...item,
     x: rect.x,
-    y: rect.y,
+    y: bounds.h > 0 ? rect.y / bounds.h : 0,
     w: rect.w,
-    h: rect.h,
+    h: bounds.h > 0 ? rect.h / bounds.h : 0.2,
     right: bounds.w - rect.x - rect.w,
   };
 }
