@@ -8,6 +8,8 @@
   opacity: number;
   radius: number;
   parentId: string | null;
+  /** Distance from the panel's right edge, in pixels. Keeps that edge fixed. */
+  right?: number;
 };
 
 export const EDITOR_KEY = "bm-editor-windows";
@@ -21,56 +23,82 @@ export const DEFAULT_STYLE = {
   radius: 28,
 };
 
-export function loadWindows(): EditWindow[] {
+export type WindowsBySection = Record<string, EditWindow[]>;
+
+function normalizeList(list: EditWindow[]): EditWindow[] {
+  // Drop the old default section windows saved by earlier deployments.
+  return list
+    .filter((item) => !String(item.id).startsWith("section-"))
+    .map((item) => {
+      const legacy = item.w <= 1 && item.h <= 1;
+      const x = legacy ? item.x * REFERENCE_PANEL.w : item.x;
+      const y = legacy ? item.y * REFERENCE_PANEL.h : item.y;
+      const w = legacy
+        ? Math.max(80, item.w * REFERENCE_PANEL.w)
+        : Math.max(80, item.w);
+      const h = legacy
+        ? Math.max(60, item.h * REFERENCE_PANEL.h)
+        : Math.max(60, item.h);
+      return {
+        ...item,
+        x,
+        y,
+        w,
+        h,
+        parentId: item.parentId ?? null,
+        right:
+          typeof item.right === "number"
+            ? item.right
+            : Math.max(0, REFERENCE_PANEL.w - x - w),
+      };
+    });
+}
+
+export function loadWindowsBySection(): WindowsBySection {
   try {
     const raw = window.localStorage.getItem(EDITOR_KEY);
     if (!raw) {
-      return [];
+      return {};
     }
-    const stored = JSON.parse(raw) as EditWindow[];
-    if (!Array.isArray(stored)) {
-      return [];
+    const parsed = JSON.parse(raw) as EditWindow[] | WindowsBySection;
+    if (Array.isArray(parsed)) {
+      return parsed.length ? { "Bosh sahifa": normalizeList(parsed) } : {};
     }
-    // Drop the old default section windows saved by earlier deployments.
-    const parsed = stored.filter((item) => !String(item.id).startsWith("section-"));
-    return parsed.map((item) => {
-      const normalized =
-        item.w > 1 || item.h > 1
-          ? {
-              x: item.x / REFERENCE_PANEL.w,
-              y: item.y / REFERENCE_PANEL.h,
-              w: Math.max(80, item.w) / REFERENCE_PANEL.w,
-              h: Math.max(60, item.h) / REFERENCE_PANEL.h,
-            }
-          : item;
-      return {
-        ...item,
-        ...normalized,
-        parentId: item.parentId ?? null,
-      };
-    });
+    if (parsed && typeof parsed === "object") {
+      const result: WindowsBySection = {};
+      Object.entries(parsed).forEach(([section, list]) => {
+        if (Array.isArray(list)) {
+          result[section] = normalizeList(list as EditWindow[]);
+        }
+      });
+      return result;
+    }
   } catch {
-    return [];
+    // Storage can be unavailable or corrupt.
   }
+  return {};
 }
 
-export function saveWindows(windows: EditWindow[]) {
+export function saveWindowsBySection(map: WindowsBySection) {
   try {
-    window.localStorage.setItem(EDITOR_KEY, JSON.stringify(windows));
+    window.localStorage.setItem(EDITOR_KEY, JSON.stringify(map));
   } catch {
     // Storage can be unavailable.
   }
 }
 
 export function toPxRect(
-  item: Pick<EditWindow, "x" | "y" | "w" | "h">,
+  item: Pick<EditWindow, "x" | "y" | "w" | "h" | "right">,
   bounds: { w: number; h: number },
 ) {
   return {
-    x: item.x * bounds.w,
-    y: item.y * bounds.h,
-    w: item.w * bounds.w,
-    h: item.h * bounds.h,
+    x:
+      typeof item.right === "number"
+        ? bounds.w - item.right - item.w
+        : item.x,
+    y: item.y,
+    w: item.w,
+    h: item.h,
   };
 }
 
@@ -81,10 +109,11 @@ export function fromPxRect(
 ): EditWindow {
   return {
     ...item,
-    x: bounds.w > 0 ? rect.x / bounds.w : 0,
-    y: bounds.h > 0 ? rect.y / bounds.h : 0,
-    w: bounds.w > 0 ? rect.w / bounds.w : 0.2,
-    h: bounds.h > 0 ? rect.h / bounds.h : 0.2,
+    x: rect.x,
+    y: rect.y,
+    w: rect.w,
+    h: rect.h,
+    right: bounds.w - rect.x - rect.w,
   };
 }
 

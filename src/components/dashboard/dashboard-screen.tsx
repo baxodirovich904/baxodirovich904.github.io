@@ -16,9 +16,10 @@ import {
   freeSpot,
   fromPxRect,
   toPxRect,
-  loadWindows,
-  saveWindows,
+  loadWindowsBySection,
+  saveWindowsBySection,
   type EditWindow,
+  type WindowsBySection,
 } from "@/lib/editor-layout";
 import {
   clearSession,
@@ -36,9 +37,16 @@ export function DashboardScreen() {
   const [intro, setIntro] = useState(false);
 
   const [editorVisible, setEditorVisible] = useState(false);
-  const [windows, setWindows] = useState<EditWindow[]>([]);
-  const [history, setHistory] = useState<EditWindow[][]>([[]]);
-  const [historyIndex, setHistoryIndex] = useState(0);
+  const [windowsBySection, setWindowsBySection] = useState<WindowsBySection>({});
+  const windows = windowsBySection[section] ?? [];
+  const [historyMap, setHistoryMap] = useState<
+    Record<string, EditWindow[][]>
+  >({});
+  const [historyIndexMap, setHistoryIndexMap] = useState<Record<string, number>>(
+    {},
+  );
+  const history = historyMap[section] ?? [windows];
+  const historyIndex = historyIndexMap[section] ?? 0;
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [parentId, setParentId] = useState<string | null>(null);
   const [defaults, setDefaults] = useState(DEFAULT_STYLE);
@@ -80,19 +88,32 @@ export function DashboardScreen() {
         window.location.hostname === "localhost" ||
           window.location.hostname === "127.0.0.1",
       );
-      const saved = loadWindows();
-      setWindows(saved);
-      setHistory([saved]);
+      const saved = loadWindowsBySection();
+      setWindowsBySection(saved);
+      setHistoryMap({ [section]: [saved[section] ?? []] });
+      setHistoryIndexMap({ [section]: 0 });
     });
 
     return () => window.cancelAnimationFrame(frame);
-  }, []);
+  }, [section]);
+
+  const selectSection = (next: string) => {
+    setSection(next);
+    setSelectedId(null);
+    setParentId(null);
+  };
 
   const commit = (next: EditWindow[]) => {
-    setWindows(next);
-    saveWindows(next);
-    setHistory((current) => [...current.slice(0, historyIndex + 1), next]);
-    setHistoryIndex((index) => index + 1);
+    const map = { ...windowsBySection, [section]: next };
+    setWindowsBySection(map);
+    saveWindowsBySection(map);
+    const current = historyMap[section] ?? [windows];
+    const index = historyIndexMap[section] ?? 0;
+    setHistoryMap({
+      ...historyMap,
+      [section]: [...current.slice(0, index + 1), next],
+    });
+    setHistoryIndexMap({ ...historyIndexMap, [section]: index + 1 });
   };
 
   const undo = () => {
@@ -100,9 +121,9 @@ export function DashboardScreen() {
       return;
     }
     const next = history[historyIndex - 1];
-    setHistoryIndex(historyIndex - 1);
-    setWindows(next);
-    saveWindows(next);
+    setHistoryIndexMap({ ...historyIndexMap, [section]: historyIndex - 1 });
+    setWindowsBySection({ ...windowsBySection, [section]: next });
+    saveWindowsBySection({ ...windowsBySection, [section]: next });
     setSelectedId(null);
     setParentId(null);
   };
@@ -112,15 +133,15 @@ export function DashboardScreen() {
       return;
     }
     const next = history[historyIndex + 1];
-    setHistoryIndex(historyIndex + 1);
-    setWindows(next);
-    saveWindows(next);
+    setHistoryIndexMap({ ...historyIndexMap, [section]: historyIndex + 1 });
+    setWindowsBySection({ ...windowsBySection, [section]: next });
+    saveWindowsBySection({ ...windowsBySection, [section]: next });
     setSelectedId(null);
     setParentId(null);
   };
 
-  // Geometry is stored as fractions of the panel so windows keep their shape
-  // and proportions when the sidebar opens/closes.
+  // Windows are stored in pixels with a fixed distance from the panel's right
+  // edge, so they keep their size and right position when the sidebar toggles.
   const toPxList = () => {
     const ordered = [...windows].sort(
       (a, b) => (a.parentId ? 1 : 0) - (b.parentId ? 1 : 0),
@@ -362,7 +383,7 @@ export function DashboardScreen() {
         reveal={!intro}
         onToggle={() => setCollapsed((value) => !value)}
         activeSection={section}
-        onSelect={setSection}
+        onSelect={selectSection}
         onClose={() => {}}
         onLogout={() => {
           clearSession();
@@ -377,7 +398,7 @@ export function DashboardScreen() {
       <MobileDock
         session={session}
         activeSection={section}
-        onSelect={setSection}
+        onSelect={selectSection}
         onLogout={() => {
           clearSession();
           router.push("/");
