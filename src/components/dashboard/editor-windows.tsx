@@ -135,7 +135,7 @@ function WindowItem({
         stop(event);
         onActivate(item.id);
       }}
-      className="editor-window absolute cursor-move overflow-hidden text-white backdrop-blur-2xl transition-[background-color,border-radius,box-shadow] duration-200"
+      className="editor-window absolute cursor-move overflow-hidden text-white transition-[background-color,border-radius,box-shadow] duration-200"
       style={{
         left: px.x,
         top: px.y,
@@ -143,15 +143,13 @@ function WindowItem({
         height: px.h,
         borderRadius: item.radius,
         "--editor-opacity": item.opacity,
-        "--editor-opacity-night": Math.min(1, item.opacity * (16 / 9)),
         boxShadow:
           selectedId === item.id
-            ? "inset 0 0 0 1px rgba(255,255,255,0.35), inset 0 1px 0 rgba(255,255,255,0.07), 0 40px 120px -40px rgba(0,0,0,0.95)"
-            : "inset 0 1px 0 rgba(255,255,255,0.07), 0 40px 120px -40px rgba(0,0,0,0.95)",
+            ? "inset 0 0 0 1px rgba(255,255,255,0.35), 0 20px 50px -30px rgba(0,0,0,0.9)"
+            : "0 20px 50px -30px rgba(0,0,0,0.9)",
       } as CSSProperties}
     >
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/[0.07] via-transparent to-black/25" />
-      <span className="relative block px-3 py-2 text-[11px] font-semibold opacity-80">
+      <span className="block px-3 py-2 text-[11px] font-semibold opacity-80">
         {item.title}
       </span>
       {nested.length > 0 && (

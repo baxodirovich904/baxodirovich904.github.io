@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import {
-  Copy,
   Plus,
   Redo2,
   RotateCcw,
@@ -30,7 +29,6 @@ export function LayoutEditor({
   canUndo,
   canRedo,
   onAdd,
-  onDuplicate,
   onRemove,
   onClear,
   onStyle,
@@ -47,7 +45,6 @@ export function LayoutEditor({
   canUndo: boolean;
   canRedo: boolean;
   onAdd: () => void;
-  onDuplicate: () => void;
   onRemove: () => void;
   onClear: () => void;
   onStyle: (id: string, key: "w" | "h", value: number) => void;
@@ -189,22 +186,13 @@ export function LayoutEditor({
             : "Yangi oyna uchun sozlamalar"}
       </p>
 
-      <div className="mb-2 grid grid-cols-4 gap-1.5">
+      <div className="mb-2 grid grid-cols-3 gap-1.5">
         <button
           type="button"
           onClick={onAdd}
           className="flex items-center justify-center gap-1 rounded-xl bg-white/10 py-2 text-[10px] transition hover:bg-white/20"
         >
           <Plus className="size-3.5" /> Oyna
-        </button>
-        <button
-          type="button"
-          onClick={onDuplicate}
-          disabled={!selected}
-          title="Tanlangan oynaning nusxasini yaratish"
-          className="flex items-center justify-center gap-1 rounded-xl bg-white/10 py-2 text-[10px] transition hover:bg-white/20 disabled:opacity-40"
-        >
-          <Copy className="size-3.5" /> Nusxa
         </button>
         <button
           type="button"
