@@ -137,10 +137,12 @@ function WindowItem({
       }}
       className="editor-window absolute cursor-move overflow-hidden text-white transition-[background-color,border-radius,box-shadow] duration-200"
       style={{
-        left: px.x,
-        top: px.y,
-        width: px.w,
-        height: px.h,
+        left: item.x,
+        right: typeof item.right === "number" ? item.right : undefined,
+        top: `${item.y * 100}%`,
+        width: typeof item.right === "number" ? undefined : px.w,
+        height: `${item.h * 100}%`,
+        minWidth: 40,
         borderRadius: item.radius,
         "--editor-opacity": item.opacity,
         boxShadow:
