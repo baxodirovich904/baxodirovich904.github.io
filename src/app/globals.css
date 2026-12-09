@@ -492,8 +492,7 @@ html[data-theme="night"] .login-submit-glow {
 }
 
 /* Text slides right-to-left while the menu shrinks. */
-.sidebar-title--hidden,
-.sidebar-group--hidden {
+.sidebar-title--hidden {
   max-width: 0;
   max-height: 0;
   margin-top: 0;
@@ -503,6 +502,23 @@ html[data-theme="night"] .login-submit-glow {
   overflow: hidden;
   white-space: nowrap;
   pointer-events: none;
+}
+
+/* Group captions stay readable in the collapsed menu; nothing else changes. */
+aside .sidebar-group--hidden {
+  max-width: none;
+  max-height: none;
+  margin: 2px 0 2px -10px;
+  padding: 0;
+  width: 52px;
+  opacity: 1;
+  transform: none;
+  overflow: hidden;
+  white-space: nowrap;
+  pointer-events: none;
+  text-align: center;
+  font-size: 8px;
+  letter-spacing: 0.02em;
 }
 
 .sidebar-label--hidden {

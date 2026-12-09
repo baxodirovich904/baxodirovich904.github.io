@@ -18,6 +18,11 @@ import {
   toPxRect,
   loadWindowsBySection,
   saveWindowsBySection,
+  loadSectionMap,
+  saveSectionMap,
+  SAVED_KEY,
+  CONFIRMED_KEY,
+  MODE_KEY,
   type EditWindow,
   type WindowsBySection,
 } from "@/lib/editor-layout";
@@ -37,8 +42,19 @@ export function DashboardScreen() {
   const [intro, setIntro] = useState(false);
 
   const [editorVisible, setEditorVisible] = useState(false);
+  const [mode, setMode] = useState<"edit" | "view">("edit");
+  const [savedBySection, setSavedBySection] = useState<WindowsBySection>({});
+  const [confirmedBySection, setConfirmedBySection] =
+    useState<WindowsBySection>({});
   const [windowsBySection, setWindowsBySection] = useState<WindowsBySection>({});
-  const windows = windowsBySection[section] ?? [];
+  const activeWindows =
+    mode === "view"
+      ? confirmedBySection[section] ?? []
+      : windowsBySection[section] ?? [];
+  const windows = activeWindows;
+  const savedIds = new Set(
+    (savedBySection[section] ?? []).map((item) => item.id),
+  );
   const [historyMap, setHistoryMap] = useState<
     Record<string, EditWindow[][]>
   >({});
@@ -90,6 +106,11 @@ export function DashboardScreen() {
       );
       const saved = loadWindowsBySection();
       setWindowsBySection(saved);
+      setSavedBySection(loadSectionMap(SAVED_KEY));
+      setConfirmedBySection(loadSectionMap(CONFIRMED_KEY));
+      setMode(
+        window.localStorage.getItem(MODE_KEY) === "view" ? "view" : "edit",
+      );
       setHistoryMap({ [section]: [saved[section] ?? []] });
       setHistoryIndexMap({ [section]: 0 });
     });
@@ -114,6 +135,76 @@ export function DashboardScreen() {
       [section]: [...current.slice(0, index + 1), next],
     });
     setHistoryIndexMap({ ...historyIndexMap, [section]: index + 1 });
+  };
+
+  const changeMode = (next: "edit" | "view") => {
+    setMode(next);
+    try {
+      window.localStorage.setItem(MODE_KEY, next);
+    } catch {
+      // Storage can be unavailable.
+    }
+  };
+
+  const handleSave = () => {
+    const map = {
+      ...savedBySection,
+      [section]: windows.map((item) => ({ ...item })),
+    };
+    setSavedBySection(map);
+    saveSectionMap(SAVED_KEY, map);
+  };
+
+  const handleConfirm = () => {
+    const saved = savedBySection[section] ?? [];
+    const confirmedMap = {
+      ...confirmedBySection,
+      [section]: saved.map((item) => ({ ...item })),
+    };
+    setConfirmedBySection(confirmedMap);
+    saveSectionMap(CONFIRMED_KEY, confirmedMap);
+    const draft = { ...windowsBySection, [section]: [] };
+    setWindowsBySection(draft);
+    saveWindowsBySection(draft);
+    setSelectedId(null);
+    setParentId(null);
+    changeMode("view");
+  };
+
+  const handleEdit = () => {
+    const confirmed = confirmedBySection[section] ?? [];
+    const draft = {
+      ...windowsBySection,
+      [section]: confirmed.map((item) => ({ ...item })),
+    };
+    setWindowsBySection(draft);
+    saveWindowsBySection(draft);
+    const savedMap = {
+      ...savedBySection,
+      [section]: confirmed.map((item) => ({ ...item })),
+    };
+    setSavedBySection(savedMap);
+    saveSectionMap(SAVED_KEY, savedMap);
+    setHistoryMap({ ...historyMap, [section]: [draft[section]] });
+    setHistoryIndexMap({ ...historyIndexMap, [section]: 0 });
+    changeMode("edit");
+  };
+
+  const duplicateWindow = () => {
+    const source = windows.find((item) => item.id === selectedId);
+    if (!source) {
+      return;
+    }
+    const id = `w-${Date.now()}-${windows.length}`;
+    const copy: EditWindow = {
+      ...source,
+      id,
+      title: `${source.title} nusxasi`,
+      x: source.x + 24,
+      y: source.y + 24,
+    };
+    commit([...windows, copy]);
+    setSelectedId(copy.id);
   };
 
   const undo = () => {
@@ -190,7 +281,12 @@ export function DashboardScreen() {
     const bounds = parentPx ? { w: parentPx.w, h: parentPx.h } : panelSize;
 
     result
-      .filter((item) => item.parentId === changed.parentId && item.id !== changedId)
+      .filter(
+        (item) =>
+          item.parentId === changed.parentId &&
+          item.id !== changedId &&
+          !savedIds.has(item.id),
+      )
       .forEach((other) => {
         if (!collides(changed, other)) {
           return;
@@ -208,7 +304,7 @@ export function DashboardScreen() {
       });
 
     result
-      .filter((item) => item.parentId === changedId)
+      .filter((item) => item.parentId === changedId && !savedIds.has(item.id))
       .forEach((child) => {
         child.w = Math.min(child.w, changed.w - 16);
         child.h = Math.min(child.h, changed.h - 16);
@@ -220,6 +316,9 @@ export function DashboardScreen() {
   };
 
   const moveWindow = (id: string, x: number, y: number) => {
+    if (mode === "view") {
+      return;
+    }
     const pxList = toPxList();
     const mapped = pxList.map((item) => {
       if (item.id !== id) {
@@ -243,6 +342,9 @@ export function DashboardScreen() {
   };
 
   const simpleStyle = (id: string, key: "opacity" | "radius", value: number) => {
+    if (mode === "view") {
+      return;
+    }
     const next = windows.map((item) =>
       item.id === id ? { ...item, [key]: value } : item,
     );
@@ -252,6 +354,9 @@ export function DashboardScreen() {
   };
 
   const styleWindow = (id: string, key: StyleKey, value: number) => {
+    if (mode === "view") {
+      return;
+    }
     const pxList = toPxList();
     const mapped = pxList.map((item) => {
       if (item.id !== id) {
@@ -280,6 +385,9 @@ export function DashboardScreen() {
   };
 
   const addWindow = () => {
+    if (mode === "view") {
+      return;
+    }
     const target = parentId;
     const pxList = toPxList();
     const parentPx = target
@@ -319,7 +427,7 @@ export function DashboardScreen() {
   };
 
   const removeWindow = () => {
-    if (!selectedId) {
+    if (mode === "view" || !selectedId) {
       return;
     }
     const ids = new Set([selectedId]);
@@ -365,6 +473,8 @@ export function DashboardScreen() {
       setSelectedId(null);
     },
     onPanelSize: setPanelSize,
+    showTitles: editorVisible,
+    readOnly: mode === "view",
   };
 
   return (
@@ -411,11 +521,16 @@ export function DashboardScreen() {
           selectedId={selectedId}
           parentId={parentId}
           panelSize={panelSize}
+          mode={mode}
           defaults={defaults}
           onDefaults={setDefaults}
           canUndo={historyIndex > 0}
           canRedo={historyIndex < history.length - 1}
           onAdd={addWindow}
+          onDuplicate={duplicateWindow}
+          onSave={handleSave}
+          onConfirm={handleConfirm}
+          onEdit={handleEdit}
           onRemove={removeWindow}
           onClear={() => {
             commit([]);

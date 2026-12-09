@@ -13,7 +13,7 @@
 };
 
 export const EDITOR_KEY = "bm-editor-windows";
-export const WINDOW_MARGIN = 16;
+export const WINDOW_MARGIN = 0;
 export const REFERENCE_PANEL = { w: 1100, h: 860 };
 
 export const DEFAULT_STYLE = {
@@ -24,6 +24,9 @@ export const DEFAULT_STYLE = {
 };
 
 export type WindowsBySection = Record<string, EditWindow[]>;
+export const SAVED_KEY = "bm-editor-saved";
+export const CONFIRMED_KEY = "bm-editor-confirmed";
+export const MODE_KEY = "bm-editor-mode";
 
 function normalizeList(list: EditWindow[]): EditWindow[] {
   // Drop the old default section windows saved by earlier deployments.
@@ -53,9 +56,9 @@ function normalizeList(list: EditWindow[]): EditWindow[] {
     });
 }
 
-export function loadWindowsBySection(): WindowsBySection {
+export function loadSectionMap(key: string): WindowsBySection {
   try {
-    const raw = window.localStorage.getItem(EDITOR_KEY);
+    const raw = window.localStorage.getItem(key);
     if (!raw) {
       return {};
     }
@@ -78,12 +81,20 @@ export function loadWindowsBySection(): WindowsBySection {
   return {};
 }
 
-export function saveWindowsBySection(map: WindowsBySection) {
+export function saveSectionMap(key: string, map: WindowsBySection) {
   try {
-    window.localStorage.setItem(EDITOR_KEY, JSON.stringify(map));
+    window.localStorage.setItem(key, JSON.stringify(map));
   } catch {
     // Storage can be unavailable.
   }
+}
+
+export function loadWindowsBySection() {
+  return loadSectionMap(EDITOR_KEY);
+}
+
+export function saveWindowsBySection(map: WindowsBySection) {
+  saveSectionMap(EDITOR_KEY, map);
 }
 
 export function toPxRect(

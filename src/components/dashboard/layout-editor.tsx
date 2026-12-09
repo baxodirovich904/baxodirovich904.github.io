@@ -2,9 +2,13 @@
 
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import {
+  Check,
+  Copy,
+  Pencil,
   Plus,
   Redo2,
   RotateCcw,
+  Save,
   Settings2,
   Trash2,
   Undo2,
@@ -24,11 +28,16 @@ export function LayoutEditor({
   selectedId,
   parentId,
   panelSize,
+  mode,
   defaults,
   onDefaults,
   canUndo,
   canRedo,
   onAdd,
+  onDuplicate,
+  onSave,
+  onConfirm,
+  onEdit,
   onRemove,
   onClear,
   onStyle,
@@ -40,11 +49,16 @@ export function LayoutEditor({
   selectedId: string | null;
   parentId: string | null;
   panelSize: { w: number; h: number };
+  mode: "edit" | "view";
   defaults: typeof DEFAULT_STYLE;
   onDefaults: (defaults: typeof DEFAULT_STYLE) => void;
   canUndo: boolean;
   canRedo: boolean;
   onAdd: () => void;
+  onDuplicate: () => void;
+  onSave: () => void;
+  onConfirm: () => void;
+  onEdit: () => void;
   onRemove: () => void;
   onClear: () => void;
   onStyle: (id: string, key: "w" | "h", value: number) => void;
@@ -178,6 +192,21 @@ export function LayoutEditor({
         </button>
       </div>
 
+      {mode === "view" ? (
+        <div className="space-y-2">
+          <p className="text-[10px] text-white/50">
+            Tasdiqlangan oynalar sayt ko&apos;rinishi sifatida saqlangan.
+          </p>
+          <button
+            type="button"
+            onClick={onEdit}
+            className="flex w-full items-center justify-center gap-1 rounded-xl bg-white/10 py-2 text-[10px] transition hover:bg-white/20"
+          >
+            <Pencil className="size-3.5" /> Tahrirlash
+          </button>
+        </div>
+      ) : (
+        <>
       <p className="mb-2 text-[10px] text-white/50">
         {parentId
           ? `Ichiga oyna: ${windows.find((item) => item.id === parentId)?.title ?? ""}`
@@ -208,6 +237,31 @@ export function LayoutEditor({
           className="flex items-center justify-center gap-1 rounded-xl bg-white/10 py-2 text-[10px] transition hover:bg-white/20"
         >
           <RotateCcw className="size-3.5" /> Tozala
+        </button>
+      </div>
+
+      <div className="mb-2 grid grid-cols-3 gap-1.5">
+        <button
+          type="button"
+          onClick={onDuplicate}
+          disabled={!selected}
+          className="flex items-center justify-center gap-1 rounded-xl bg-white/10 py-2 text-[10px] transition hover:bg-white/20 disabled:opacity-40"
+        >
+          <Copy className="size-3.5" /> Nusxalaş
+        </button>
+        <button
+          type="button"
+          onClick={onSave}
+          className="flex items-center justify-center gap-1 rounded-xl bg-white/10 py-2 text-[10px] transition hover:bg-white/20"
+        >
+          <Save className="size-3.5" /> Saqlaş
+        </button>
+        <button
+          type="button"
+          onClick={onConfirm}
+          className="flex items-center justify-center gap-1 rounded-xl bg-white/10 py-2 text-[10px] transition hover:bg-white/20"
+        >
+          <Check className="size-3.5" /> Tasdiqlaş
         </button>
       </div>
 
@@ -268,6 +322,8 @@ export function LayoutEditor({
       <p className="mt-2 text-[9px] text-white/40">
         Ikki marta bosish — ichiga oyna qo&apos;shish/tahrirlash. Bo&apos;sh joyga bosish — chiqish.
       </p>
+        </>
+      )}
     </div>
   );
 }

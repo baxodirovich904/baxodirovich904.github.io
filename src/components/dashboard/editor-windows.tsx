@@ -17,6 +17,8 @@ export function EditorWindowsLayer({
   onMove,
   onClearParent,
   bounds,
+  showTitles = true,
+  readOnly = false,
 }: {
   windows: EditWindow[];
   parentId?: string | null;
@@ -26,6 +28,8 @@ export function EditorWindowsLayer({
   onMove: (id: string, x: number, y: number) => void;
   onClearParent: () => void;
   bounds: { w: number; h: number };
+  showTitles?: boolean;
+  readOnly?: boolean;
 }) {
   const layerRef = useRef<HTMLDivElement>(null);
   const items = windows.filter((item) => item.parentId === parentId);
@@ -47,6 +51,8 @@ export function EditorWindowsLayer({
           onMove={onMove}
           bounds={parentId ? bounds : { w: bounds.w, h: bounds.h }}
           layerRef={layerRef}
+          showTitles={showTitles}
+          readOnly={readOnly}
         />
       ))}
     </div>
@@ -62,6 +68,8 @@ function WindowItem({
   onMove,
   bounds,
   layerRef,
+  showTitles,
+  readOnly,
 }: {
   item: EditWindow;
   windows: EditWindow[];
@@ -71,6 +79,8 @@ function WindowItem({
   onMove: (id: string, x: number, y: number) => void;
   bounds: { w: number; h: number };
   layerRef: React.RefObject<HTMLDivElement | null>;
+  showTitles: boolean;
+  readOnly: boolean;
 }) {
   const itemRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ dx: number; dy: number } | null>(null);
@@ -126,16 +136,20 @@ function WindowItem({
   return (
     <div
       ref={itemRef}
-      onPointerDown={pointerDown}
-      onPointerMove={pointerMove}
-      onPointerUp={pointerUp}
-      onPointerCancel={pointerUp}
+      onPointerDown={readOnly ? undefined : pointerDown}
+      onPointerMove={readOnly ? undefined : pointerMove}
+      onPointerUp={readOnly ? undefined : pointerUp}
+      onPointerCancel={readOnly ? undefined : pointerUp}
       onClick={stop}
-      onDoubleClick={(event) => {
-        stop(event);
-        onActivate(item.id);
-      }}
-      className="editor-window absolute cursor-move overflow-hidden text-white transition-[background-color,border-radius,box-shadow] duration-200"
+      onDoubleClick={
+        readOnly
+          ? undefined
+          : (event) => {
+              stop(event);
+              onActivate(item.id);
+            }
+      }
+      className={`editor-window absolute overflow-hidden text-white transition-[background-color,border-radius,box-shadow] duration-200 ${readOnly ? "cursor-default" : "cursor-move"}`}
       style={{
         left: item.x,
         right: typeof item.right === "number" ? item.right : undefined,
@@ -151,9 +165,11 @@ function WindowItem({
             : "0 20px 50px -30px rgba(0,0,0,0.9)",
       } as CSSProperties}
     >
-      <span className="block px-3 py-2 text-[11px] font-semibold opacity-80">
-        {item.title}
-      </span>
+      {showTitles && (
+        <span className="block px-3 py-2 text-[11px] font-semibold opacity-80">
+          {item.title}
+        </span>
+      )}
       {nested.length > 0 && (
         <EditorWindowsLayer
           windows={windows}
@@ -164,6 +180,8 @@ function WindowItem({
           onMove={onMove}
           onClearParent={stop as () => void}
           bounds={{ w: px.w, h: px.h }}
+          showTitles={showTitles}
+          readOnly={readOnly}
         />
       )}
     </div>

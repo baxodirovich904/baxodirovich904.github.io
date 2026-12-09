@@ -245,6 +245,7 @@ export function Sidebar({
           onLogout={onLogout}
           onOpen={onToggle}
           collapsed={collapsed}
+          reveal={reveal}
         />
       </div>
     </aside>

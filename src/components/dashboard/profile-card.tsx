@@ -15,11 +15,13 @@ export function ProfileCard({
   onLogout,
   onOpen,
   collapsed = false,
+  reveal = false,
 }: {
   session: Session;
   onLogout: () => void;
   onOpen?: () => void;
   collapsed?: boolean;
+  reveal?: boolean;
 }) {
   const { t } = useLanguage();
   const [image, setImage] = useState(DEFAULT_IMAGE);
@@ -149,7 +151,10 @@ export function ProfileCard({
   };
 
   return (
-    <div className="relative w-full">
+    <div
+      className={cn("relative w-full", reveal && "nav-appear")}
+      style={reveal ? { animationDelay: "720ms" } : undefined}
+    >
       {!collapsed && (
       <div
         className="group relative aspect-[1.8] w-full overflow-hidden rounded-[24px] bg-night-800/70 shadow-[0_18px_50px_-24px_rgba(0,0,0,0.9)] backdrop-blur-sm transition-all duration-300 ease-out"
