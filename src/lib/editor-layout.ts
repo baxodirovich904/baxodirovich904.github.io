@@ -11,7 +11,49 @@
 };
 
 export const EDITOR_KEY = "bm-editor-windows";
+export const PANEL_KEY = "bm-panel-style";
 export const WINDOW_MARGIN = 16;
+
+export const DEFAULT_PANEL_STYLE = {
+  opacity: 0.09,
+  radius: 28,
+  w: 1,
+  h: 1,
+};
+
+export type PanelStyle = typeof DEFAULT_PANEL_STYLE;
+
+export function loadPanelStyle(): PanelStyle {
+  try {
+    const raw = window.localStorage.getItem(PANEL_KEY);
+    if (!raw) {
+      return { ...DEFAULT_PANEL_STYLE };
+    }
+    const parsed = JSON.parse(raw) as Partial<PanelStyle>;
+    return {
+      opacity:
+        typeof parsed.opacity === "number"
+          ? Math.max(0.02, Math.min(0.3, parsed.opacity))
+          : DEFAULT_PANEL_STYLE.opacity,
+      radius:
+        typeof parsed.radius === "number"
+          ? Math.max(6, Math.min(40, parsed.radius))
+          : DEFAULT_PANEL_STYLE.radius,
+      w: typeof parsed.w === "number" ? Math.max(0.2, Math.min(1, parsed.w)) : 1,
+      h: typeof parsed.h === "number" ? Math.max(0.2, Math.min(1, parsed.h)) : 1,
+    };
+  } catch {
+    return { ...DEFAULT_PANEL_STYLE };
+  }
+}
+
+export function savePanelStyle(style: PanelStyle) {
+  try {
+    window.localStorage.setItem(PANEL_KEY, JSON.stringify(style));
+  } catch {
+    // Storage can be unavailable.
+  }
+}
 export const REFERENCE_PANEL = { w: 1100, h: 860 };
 
 export const DEFAULT_STYLE = {
