@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     template: "%s — Bus Management",
   },
   description:
-    "Avtobus parkini boshqarish, qatnovlar, haydovchilar, yo'nalishlar va kunlik tushum hisobotlari uchun zamonaviy platforma.",
+    "Avtobus parkini boşqariş, qatnovlar, haydovçilar, yönalişlar va kunlik tuşum hisobotlari uçun zamonaviy platforma.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

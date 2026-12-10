@@ -16,12 +16,15 @@ export function ProfileCard({
   onOpen,
   collapsed = false,
   reveal = false,
+  fixedWidth,
 }: {
   session: Session;
   onLogout: () => void;
   onOpen?: () => void;
   collapsed?: boolean;
   reveal?: boolean;
+  /** Chap menyuda karta eni o'zgarmaydi: menyu torayganda siqilmaydi, kesilib yo'qoladi. */
+  fixedWidth?: number;
 }) {
   const { t } = useLanguage();
   const [image, setImage] = useState(DEFAULT_IMAGE);
@@ -152,12 +155,33 @@ export function ProfileCard({
 
   return (
     <div
-      className={cn("relative w-full", reveal && "nav-appear")}
+      className={cn(
+        "relative w-full transition-[min-height] duration-500 ease-out",
+        collapsed ? "min-h-11" : "min-h-0",
+        reveal && "nav-appear",
+      )}
       style={reveal ? { animationDelay: "720ms" } : undefined}
     >
-      {!collapsed && (
+      {/* Ochilish va yopilish bir xil animatsiya: karta balandligi, shaffofligi,
+          xiralik va kattaligi birga o'zgaradi. */}
       <div
-        className="group relative aspect-[1.8] w-full overflow-hidden rounded-[24px] bg-night-800/70 shadow-[0_18px_50px_-24px_rgba(0,0,0,0.9)] backdrop-blur-sm transition-all duration-300 ease-out"
+        aria-hidden={collapsed}
+        inert={collapsed}
+        className={cn(
+          "grid transition-[grid-template-rows,opacity,filter,transform] duration-500 ease-in-out",
+          collapsed
+            ? "pointer-events-none grid-rows-[0fr] scale-90 opacity-0 blur-[6px]"
+            : "grid-rows-[1fr] scale-100 opacity-100 blur-0",
+        )}
+      >
+      <div className="min-h-0 overflow-hidden">
+      <div
+        className="group relative aspect-[1.8] overflow-hidden rounded-[24px] bg-night-800/70 shadow-[0_18px_50px_-24px_rgba(0,0,0,0.9)] backdrop-blur-sm"
+        style={
+          fixedWidth
+            ? { width: fixedWidth, marginLeft: 12 }
+            : { width: "100%" }
+        }
       >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
@@ -189,8 +213,8 @@ export function ProfileCard({
             <button
               type="button"
               onClick={resetImage}
-              title="Asl rasmga qaytish"
-              aria-label="Asl rasmga qaytish"
+              title="Asl rasmga qaytiş"
+              aria-label="Asl rasmga qaytiş"
               className="grid size-6 place-items-center rounded-full bg-black/35 text-white backdrop-blur-sm transition hover:bg-black/55"
             >
               <RotateCcw className="size-3" />
@@ -199,8 +223,8 @@ export function ProfileCard({
           <button
             type="button"
             onClick={() => inputRef.current?.click()}
-            title="Rasmni o'zgartirish"
-            aria-label="Rasmni o'zgartirish"
+            title="Rasmni özgartiriş"
+            aria-label="Rasmni özgartiriş"
             className="grid size-6 place-items-center rounded-full bg-black/35 text-white backdrop-blur-sm transition hover:bg-black/55"
           >
             <Camera className="size-3" />
@@ -223,7 +247,7 @@ export function ProfileCard({
           onClick={onLogout}
           className="shrink-0 rounded-full bg-black/45 px-3.5 py-2 text-[10px] font-semibold text-white backdrop-blur-md [text-shadow:0_1px_2px_rgba(0,0,0,0.5)] transition hover:bg-black/65"
         >
-          Chiqish
+          Çiqiş
         </button>
       </div>
 
@@ -235,19 +259,20 @@ export function ProfileCard({
         className="hidden"
       />
       </div>
-      )}
+      </div>
+      </div>
 
       <button
         type="button"
         onClick={onOpen}
-        title="Menyuni ochish"
-        aria-label="Menyuni ochish"
+        title="Menyuni oçiş"
+        aria-label="Menyuni oçiş"
         style={{ backgroundColor: tint }}
         className={cn(
-          "grid size-11 place-items-center rounded-[22px] font-display text-xs font-extrabold text-night-950 shadow-[0_12px_30px_-12px_rgba(0,0,0,0.9)] transition-all duration-300 ease-out",
+          "absolute bottom-0 left-1/2 grid size-11 -translate-x-1/2 place-items-center rounded-[22px] font-display text-xs font-extrabold text-night-950 shadow-[0_12px_30px_-12px_rgba(0,0,0,0.9)] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
           collapsed
-            ? "mx-auto"
-            : "pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2 scale-50 opacity-0",
+            ? "scale-100 opacity-100"
+            : "pointer-events-none scale-50 opacity-0",
         )}
       >
         {initials}

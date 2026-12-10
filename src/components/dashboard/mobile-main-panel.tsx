@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import { useEffect, useRef, useState } from "react";
-import { EditorWindowsLayer } from "@/components/dashboard/editor-windows";
+import { EditorScrollPanel } from "@/components/dashboard/editor-scroll-panel";
 import type { EditorPanelProps } from "@/components/dashboard/main-panel";
 
 export function MobileMainPanel(editor: EditorPanelProps) {
@@ -34,18 +34,7 @@ export function MobileMainPanel(editor: EditorPanelProps) {
       className="fixed left-3 right-3 top-3 z-40 overflow-hidden lg:hidden"
       style={{ bottom: "calc(var(--dock-height, 60px) + 24px)" }}
     >
-      <EditorWindowsLayer
-        windows={editor.windows}
-        parentId={editor.parentId}
-        selectedId={editor.selectedId}
-        onSelect={editor.onSelect}
-        onActivate={editor.onActivate}
-        onMove={editor.onMove}
-        onClearParent={editor.onClearParent}
-        bounds={size}
-        showTitles={editor.showTitles}
-        readOnly={editor.readOnly}
-      />
+      <EditorScrollPanel editor={editor} size={size} />
     </section>
   );
 }

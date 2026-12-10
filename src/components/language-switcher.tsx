@@ -7,7 +7,7 @@ import type { Locale } from "@/lib/i18n/dictionaries";
 import { cn } from "@/lib/cn";
 
 const locales: Array<{ code: Locale; label: string; native: string }> = [
-  { code: "uz", label: "UZ", native: "O'zbekcha" },
+  { code: "uz", label: "UZ", native: "Özbekça" },
   { code: "ru", label: "RU", native: "Русский" },
   { code: "en", label: "EN", native: "English" },
   { code: "kaa", label: "QQ", native: "Qaraqalpaqsha" },

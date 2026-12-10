@@ -17,6 +17,7 @@ import {
 import {
   DEFAULT_STYLE,
   WINDOW_MARGIN,
+  WINDOW_RADIUS,
   toPxRect,
   type EditWindow,
 } from "@/lib/editor-layout";
@@ -96,7 +97,10 @@ export function LayoutEditor({
       }
     : defaults;
   const maxW = Math.max(120, bounds.w - WINDOW_MARGIN * 2);
-  const maxH = Math.max(80, bounds.h - WINDOW_MARGIN * 2);
+  // Asosiy maydondagi oyna balandligi cheklanmaydi (sahifa pastga cho'ziladi).
+  const maxH = parent
+    ? Math.max(80, bounds.h - WINDOW_MARGIN * 2)
+    : Math.max(80, bounds.h * 8);
 
   const setStyle = (key: StyleKey, value: number) => {
     if (!selected) {
@@ -185,7 +189,7 @@ export function LayoutEditor({
         <button
           type="button"
           onClick={() => setOpen(false)}
-          aria-label="Yopish"
+          aria-label="Yopiş"
           className="text-white/60 transition hover:text-white"
         >
           <X className="size-4" />
@@ -195,7 +199,7 @@ export function LayoutEditor({
       {mode === "view" ? (
         <div className="space-y-2">
           <p className="text-[10px] text-white/50">
-            Tasdiqlangan oynalar sayt ko&apos;rinishi sifatida saqlangan.
+            Tasdiqlangan oynalar sayt köriniş sifatida saqlangan.
           </p>
           <button
             type="button"
@@ -212,7 +216,7 @@ export function LayoutEditor({
           ? `Ichiga oyna: ${windows.find((item) => item.id === parentId)?.title ?? ""}`
           : selected
             ? `Tanlangan: ${selected.title}`
-            : "Yangi oyna uchun sozlamalar"}
+            : "Yangi oyna uçun sozlamalar"}
       </p>
 
       <div className="mb-2 grid grid-cols-3 gap-1.5">
@@ -229,7 +233,7 @@ export function LayoutEditor({
           disabled={!selected}
           className="flex items-center justify-center gap-1 rounded-xl bg-white/10 py-2 text-[10px] transition hover:bg-white/20 disabled:opacity-40"
         >
-          <Trash2 className="size-3.5" /> O&apos;chir
+          <Trash2 className="size-3.5" /> Öçir
         </button>
         <button
           type="button"
@@ -286,7 +290,7 @@ export function LayoutEditor({
 
       <div className="space-y-2">
         <Slider
-          label="Shaffoflik"
+          label="Şaffoflik"
           value={style.opacity}
           min={0.02}
           max={0.3}
@@ -294,11 +298,12 @@ export function LayoutEditor({
           onChange={(value) => setStyle("opacity", value)}
         />
         <Slider
-          label="Burchak"
-          value={style.radius}
+          label="Burçak"
+          value={selected ? style.radius : WINDOW_RADIUS}
           min={6}
           max={40}
           step={1}
+          disabled={!selected}
           onChange={(value) => setStyle("radius", value)}
         />
         <Slider
@@ -320,7 +325,7 @@ export function LayoutEditor({
       </div>
 
       <p className="mt-2 text-[9px] text-white/40">
-        Ikki marta bosish — ichiga oyna qo&apos;shish/tahrirlash. Bo&apos;sh joyga bosish — chiqish.
+        Ikki marta bosiş — içiga oyna qöşiş/tahrirlaş. Böş joyga bosiş — çiqiş.
       </p>
         </>
       )}
@@ -334,6 +339,7 @@ function Slider({
   min,
   max,
   step,
+  disabled = false,
   onChange,
 }: {
   label: string;
@@ -341,6 +347,7 @@ function Slider({
   min: number;
   max: number;
   step: number;
+  disabled?: boolean;
   onChange: (value: number) => void;
 }) {
   return (
@@ -354,8 +361,9 @@ function Slider({
         max={max}
         step={step}
         value={value}
+        disabled={disabled}
         onChange={(event) => onChange(Number(event.target.value))}
-        className="h-1 w-full cursor-pointer accent-white/70"
+        className="h-1 w-full cursor-pointer accent-white/70 disabled:cursor-not-allowed disabled:opacity-40"
       />
     </label>
   );

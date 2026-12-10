@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Sidebar } from "@/components/dashboard/sidebar";
 import { MainPanel } from "@/components/dashboard/main-panel";
@@ -12,6 +12,7 @@ import { LayoutEditor } from "@/components/dashboard/layout-editor";
 import {
   DEFAULT_STYLE,
   WINDOW_MARGIN,
+  WINDOW_RADIUS,
   collides,
   freeSpot,
   fromPxRect,
@@ -40,6 +41,11 @@ export function DashboardScreen() {
   const [collapsed, setCollapsed] = useState(false);
   const [section, setSection] = useState("Bosh sahifa");
   const [intro, setIntro] = useState(false);
+  // Bo'lim almashganda oynalar animatsiyasi: eski oynalar yo'qoladi ("out"),
+  // yangilari ketma-ket paydo bo'ladi ("stagger"), keyin "idle".
+  const [motion, setMotion] = useState<"stagger" | "idle" | "out">("stagger");
+  const [targetSection, setTargetSection] = useState<string | null>(null);
+  const switchTimer = useRef<number | null>(null);
 
   const [editorVisible, setEditorVisible] = useState(false);
   const [mode, setMode] = useState<"edit" | "view">("edit");
@@ -118,11 +124,56 @@ export function DashboardScreen() {
     return () => window.cancelAnimationFrame(frame);
   }, [section]);
 
+  useEffect(() => {
+    if (motion !== "stagger") {
+      return;
+    }
+    const timer = window.setTimeout(() => setMotion("idle"), 1200);
+    return () => window.clearTimeout(timer);
+  }, [motion]);
+
+  useEffect(
+    () => () => {
+      if (switchTimer.current !== null) {
+        window.clearTimeout(switchTimer.current);
+      }
+    },
+    [],
+  );
+
   const selectSection = (next: string) => {
-    setSection(next);
+    if (next === (targetSection ?? section)) {
+      return;
+    }
+    if (switchTimer.current !== null) {
+      window.clearTimeout(switchTimer.current);
+      switchTimer.current = null;
+    }
     setSelectedId(null);
     setParentId(null);
+    const count = activeWindows.filter((item) => !item.parentId).length;
+    if (count === 0 || next === section) {
+      setSection(next);
+      setTargetSection(null);
+      setMotion("stagger");
+      return;
+    }
+    setTargetSection(next);
+    setMotion("out");
+    const wait = 340 + Math.min(count - 1, 8) * 35 + 40;
+    switchTimer.current = window.setTimeout(() => {
+      switchTimer.current = null;
+      setSection(next);
+      setTargetSection(null);
+      setMotion("stagger");
+    }, wait);
   };
+
+  // Asosiy maydon balandligi: oynalar pastga cho'zilganda sahifa ham cho'ziladi.
+  const topExtent = (pxList: EditWindow[]) =>
+    pxList
+      .filter((item) => !item.parentId)
+      .reduce((max, item) => Math.max(max, item.y + item.h), panelSize.h);
 
   const commit = (next: EditWindow[]) => {
     const map = { ...windowsBySection, [section]: next };
@@ -279,6 +330,7 @@ export function DashboardScreen() {
       ? result.find((item) => item.id === changed.parentId)
       : null;
     const bounds = parentPx ? { w: parentPx.w, h: parentPx.h } : panelSize;
+    const extent = topExtent(result);
 
     result
       .filter(
@@ -297,7 +349,7 @@ export function DashboardScreen() {
           other.w,
           other.h,
           bounds.w,
-          bounds.h,
+          parentPx ? bounds.h : extent + other.h + 24,
         );
         other.x = spot.x;
         other.y = spot.y;
@@ -327,7 +379,9 @@ export function DashboardScreen() {
       const parentPx = item.parentId
         ? pxList.find((entry) => entry.id === item.parentId)
         : null;
-      const bounds = parentPx ? { w: parentPx.w, h: parentPx.h } : panelSize;
+      const bounds = parentPx
+        ? { w: parentPx.w, h: parentPx.h }
+        : { w: panelSize.w, h: topExtent(pxList) };
       const min = item.parentId ? 8 : WINDOW_MARGIN;
       return {
         ...item,
@@ -372,10 +426,14 @@ export function DashboardScreen() {
         candidate.w = Math.max(80, Math.min(bounds.w - min * 2, value));
       }
       if (key === "h") {
-        candidate.h = Math.max(60, Math.min(bounds.h - min * 2, value));
+        // Asosiy maydondagi oyna balandligi cheklanmaydi: sahifa pastga cho'ziladi.
+        const maxH = parentPx ? bounds.h - min * 2 : panelSize.h * 8;
+        candidate.h = Math.max(60, Math.min(maxH, value));
       }
       candidate.x = Math.max(min, Math.min(bounds.w - candidate.w - min, candidate.x));
-      candidate.y = Math.max(min, Math.min(bounds.h - candidate.h - min, candidate.y));
+      candidate.y = parentPx
+        ? Math.max(min, Math.min(bounds.h - candidate.h - min, candidate.y))
+        : Math.max(min, candidate.y);
       return candidate;
     });
     const next = fromPxList(resolveCollisions(mapped, id));
@@ -399,7 +457,8 @@ export function DashboardScreen() {
       w: Math.max(80, Math.min(defaults.w, bounds.w - min * 2)),
       h: Math.max(60, Math.min(defaults.h, bounds.h - min * 2)),
       opacity: defaults.opacity,
-      radius: defaults.radius,
+      // Yangi oynaning burchagi doim chap menyu bilan bir xil.
+      radius: WINDOW_RADIUS,
     };
     const spot = freeSpot(
       pxList,
@@ -407,7 +466,7 @@ export function DashboardScreen() {
       size.w,
       size.h,
       bounds.w,
-      bounds.h,
+      target ? bounds.h : topExtent(pxList) + size.h + 24,
     );
     const id = `w-${Date.now()}`;
     const source: EditWindow = {
@@ -475,6 +534,7 @@ export function DashboardScreen() {
     onPanelSize: setPanelSize,
     showTitles: editorVisible,
     readOnly: mode === "view",
+    motion,
   };
 
   return (
@@ -492,7 +552,7 @@ export function DashboardScreen() {
         collapsed={collapsed}
         reveal={!intro}
         onToggle={() => setCollapsed((value) => !value)}
-        activeSection={section}
+        activeSection={targetSection ?? section}
         onSelect={selectSection}
         onClose={() => {}}
         onLogout={() => {
@@ -507,7 +567,7 @@ export function DashboardScreen() {
 
       <MobileDock
         session={session}
-        activeSection={section}
+        activeSection={targetSection ?? section}
         onSelect={selectSection}
         onLogout={() => {
           clearSession();

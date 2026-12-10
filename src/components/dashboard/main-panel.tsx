@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import { useEffect, useRef, useState } from "react";
-import { EditorWindowsLayer } from "@/components/dashboard/editor-windows";
+import { EditorScrollPanel } from "@/components/dashboard/editor-scroll-panel";
 import type { EditWindow } from "@/lib/editor-layout";
 import { cn } from "@/lib/cn";
 
@@ -16,6 +16,8 @@ export type EditorPanelProps = {
   onPanelSize: (size: { w: number; h: number }) => void;
   showTitles: boolean;
   readOnly: boolean;
+  /** Oynalar animatsiyasi: "stagger" — ketma-ket paydo bo'lish, "idle" — oddiy, "out" — yo'qolish. */
+  motion: "stagger" | "idle" | "out";
 };
 
 export function MainPanel({
@@ -53,18 +55,7 @@ export function MainPanel({
         collapsed ? "left-[88px]" : "left-[320px]",
       )}
     >
-      <EditorWindowsLayer
-        windows={editor.windows}
-        parentId={editor.parentId}
-        selectedId={editor.selectedId}
-        onSelect={editor.onSelect}
-        onActivate={editor.onActivate}
-        onMove={editor.onMove}
-        onClearParent={editor.onClearParent}
-        bounds={size}
-        showTitles={editor.showTitles}
-        readOnly={editor.readOnly}
-      />
+      <EditorScrollPanel editor={editor} size={size} />
     </section>
   );
 }

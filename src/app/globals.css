@@ -469,7 +469,10 @@ html[data-theme="night"] .login-submit-glow {
     max-height 320ms cubic-bezier(0.22, 1, 0.36, 1),
     opacity 260ms ease,
     transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
-    margin 320ms ease;
+    margin 320ms ease,
+    font-size 320ms ease,
+    letter-spacing 320ms ease,
+    padding 320ms ease;
   max-width: 220px;
   opacity: 1;
 }
@@ -488,7 +491,8 @@ html[data-theme="night"] .login-submit-glow {
   transition:
     max-width 460ms cubic-bezier(0.4, 0, 0.2, 1),
     opacity 400ms ease-in,
-    transform 460ms cubic-bezier(0.4, 0, 0.2, 1);
+    transform 460ms cubic-bezier(0.4, 0, 0.2, 1),
+    scale 300ms ease-out;
 }
 
 /* Text slides right-to-left while the menu shrinks. */
@@ -506,8 +510,8 @@ html[data-theme="night"] .login-submit-glow {
 
 /* Group captions stay readable in the collapsed menu; nothing else changes. */
 aside .sidebar-group--hidden {
-  max-width: none;
-  max-height: none;
+  max-width: 220px;
+  max-height: 22px;
   margin: 2px 0 2px -10px;
   padding: 0;
   width: 52px;
@@ -707,15 +711,19 @@ html[data-theme="night"] .theme-switch[aria-checked="true"] {
 
 /* The dashboard panel already blurs the background once; a second
    backdrop-filter here produced faint vertical seams on the windows. */
+/* Qo'shiladigan oynalar chap menyu (.dashboard-surface) bilan bir xil:
+   blur 40px va tungi rejimda shu fon (0.09 + 0.07 = 0.16). Soya yo'q. */
 .editor-window {
   isolation: isolate;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+  -webkit-backdrop-filter: blur(40px);
+  backdrop-filter: blur(40px);
   background: rgba(255, 255, 255, var(--editor-opacity, 0.09));
+  box-shadow: none;
 }
 
 html[data-theme="night"] .editor-window {
-  background: rgba(6, 8, 12, var(--editor-opacity, 0.09));
+  background: rgba(6, 8, 12, calc(var(--editor-opacity, 0.09) + 0.07));
+  box-shadow: none;
 }
 
 body,
@@ -729,4 +737,83 @@ body,
     background-color 400ms ease,
     box-shadow 400ms ease,
     color 320ms ease;
+}
+
+/* ------------------------------------------------------------------
+   Scroll-bar (полоса прокрутki): native bar yashirin, o'rniga maxsus.
+   ------------------------------------------------------------------ */
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.custom-scrollbar {
+  cursor: default;
+}
+
+.custom-scrollbar__thumb {
+  background: rgba(255, 255, 255, 0.32);
+  transition: background-color 200ms ease, width 200ms ease;
+}
+
+.custom-scrollbar:hover .custom-scrollbar__thumb,
+.custom-scrollbar--active .custom-scrollbar__thumb {
+  background: rgba(255, 255, 255, 0.6);
+  width: 8px;
+  right: 2px;
+}
+
+/* ------------------------------------------------------------------
+   Oynalar animatsiyasi: bo'limga o'tganda eski oynalar xiralashib
+   yo'qoladi, yangilari ketma-ket blur dan aniqlikka o'tib paydo bo'ladi.
+   ------------------------------------------------------------------ */
+
+@keyframes win-enter {
+  from {
+    opacity: 0;
+    filter: blur(14px);
+    transform: translateY(18px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+
+@keyframes win-exit {
+  from {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    filter: blur(12px);
+    transform: translateY(-6px) scale(0.96);
+  }
+}
+
+.win-enter {
+  animation: win-enter 700ms cubic-bezier(0.22, 1, 0.36, 1)
+    calc(var(--i, 0) * 80ms) backwards;
+}
+
+.win-exit {
+  animation: win-exit 340ms cubic-bezier(0.4, 0, 1, 1)
+    calc(var(--i, 0) * 35ms) forwards;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .win-enter,
+  .win-exit {
+    animation-duration: 1ms;
+    animation-delay: 0s;
+  }
 }

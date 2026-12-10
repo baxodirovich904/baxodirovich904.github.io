@@ -1,0 +1,47 @@
+diff --git a/src/app/globals.css b/src/app/globals.css
+index e0bc202..a342eab 100644
+--- a/src/app/globals.css
++++ b/src/app/globals.css
+@@ -707,15 +707,21 @@ html[data-theme="night"] .theme-switch[aria-checked="true"] {
+ 
+ /* The dashboard panel already blurs the background once; a second
+    backdrop-filter here produced faint vertical seams on the windows. */
++/* Qo'shiladigan oynalar chap menyu (.dashboard-surface) bilan bir xil:
++   blur 40px, shu soya, tungi rejimda shu fon (0.09 + 0.07 = 0.16). */
+ .editor-window {
+   isolation: isolate;
+-  -webkit-backdrop-filter: none;
+-  backdrop-filter: none;
++  -webkit-backdrop-filter: blur(40px);
++  backdrop-filter: blur(40px);
+   background: rgba(255, 255, 255, var(--editor-opacity, 0.09));
++  box-shadow: 0 40px 120px -40px rgba(0, 0, 0, 0.95);
+ }
+ 
+ html[data-theme="night"] .editor-window {
+-  background: rgba(6, 8, 12, var(--editor-opacity, 0.09));
++  background: rgba(6, 8, 12, calc(var(--editor-opacity, 0.09) + 0.07));
++  box-shadow:
++    inset 0 1px 0 rgba(255, 255, 255, 0.07),
++    0 40px 120px -40px rgba(0, 0, 0, 0.95);
+ }
+ 
+ body,
+diff --git a/src/components/dashboard/editor-windows.tsx b/src/components/dashboard/editor-windows.tsx
+index 7cc265c..76a4067 100644
+--- a/src/components/dashboard/editor-windows.tsx
++++ b/src/components/dashboard/editor-windows.tsx
+@@ -159,10 +159,11 @@ function WindowItem({
+         minWidth: 40,
+         borderRadius: item.radius,
+         "--editor-opacity": item.opacity,
++        // Oddiy holatda soya CSS dan olinadi (chap menyu bilan bir xil).
+         boxShadow:
+           selectedId === item.id
+-            ? "inset 0 0 0 1px rgba(255,255,255,0.35), 0 20px 50px -30px rgba(0,0,0,0.9)"
+-            : "0 20px 50px -30px rgba(0,0,0,0.9)",
++            ? "inset 0 0 0 1px rgba(255,255,255,0.35), 0 40px 120px -40px rgba(0,0,0,0.95)"
++            : undefined,
+       } as CSSProperties}
+     >
+       {showTitles && (

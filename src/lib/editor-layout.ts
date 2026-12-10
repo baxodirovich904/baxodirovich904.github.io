@@ -10,17 +10,22 @@
   parentId: string | null;
   /** Pixels from the panel's right edge, like the panel's own right side. */
   right?: number;
+  /** Saqlash formati: 2 — y va h panel balandligiga nisbatan ulush (1 dan katta bo'lishi mumkin). */
+  v?: number;
 };
 
 export const EDITOR_KEY = "bm-editor-windows";
 export const WINDOW_MARGIN = 0;
 export const REFERENCE_PANEL = { w: 1100, h: 860 };
 
+/** Chap menyu (sidebar, mobile dock) va yangi oynalar uchun yagona burchak radiusi. */
+export const WINDOW_RADIUS = 28;
+
 export const DEFAULT_STYLE = {
   w: 260,
   h: 150,
   opacity: 0.09,
-  radius: 28,
+  radius: WINDOW_RADIUS,
 };
 
 export type WindowsBySection = Record<string, EditWindow[]>;
@@ -33,20 +38,26 @@ function normalizeList(list: EditWindow[]): EditWindow[] {
   return list
     .filter((item) => !String(item.id).startsWith("section-"))
     .map((item) => {
+      // Joriy format (v: 2) — qiymatlar o'zgarishsiz qoladi. Oldin h ni
+      // qayta yuklashda 60 ga almashtirib yuborish oyna pastini cho'zib yuborar edi.
+      if (item.v === 2) {
+        return { ...item, parentId: item.parentId ?? null };
+      }
       const anchored = typeof item.right === "number";
       const x = anchored ? item.x : item.x * REFERENCE_PANEL.w;
-      const yIsPx = anchored && item.h > 1;
-      const y = yIsPx ? item.y / REFERENCE_PANEL.h : item.y;
+      // Eski formatlar: y/h piksel bilan saqlangan bo'lishi mumkin (1 dan katta).
+      const y = item.y > 1 ? item.y / REFERENCE_PANEL.h : item.y;
       const w = anchored
         ? item.w
         : Math.max(80, item.w * REFERENCE_PANEL.w);
-      const h = yIsPx ? item.h / REFERENCE_PANEL.h : Math.max(60, item.h);
+      const h = item.h > 1 ? item.h / REFERENCE_PANEL.h : item.h;
       return {
         ...item,
         x,
         y,
         w,
         h,
+        v: 2,
         parentId: item.parentId ?? null,
         right:
           typeof item.right === "number"
@@ -118,6 +129,7 @@ export function fromPxRect(
 ): EditWindow {
   return {
     ...item,
+    v: 2,
     x: rect.x,
     y: bounds.h > 0 ? rect.y / bounds.h : 0,
     w: rect.w,

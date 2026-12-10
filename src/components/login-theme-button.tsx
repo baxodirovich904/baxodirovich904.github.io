@@ -17,7 +17,7 @@ export function LoginThemeButton({
     <button
       type="button"
       onClick={(event) => toggleTheme(event.currentTarget)}
-      aria-label={night ? "Kunduzgi rejimga o'tish" : "Tungi rejimga o'tish"}
+      aria-label={night ? "Kunduzgi rejimga ötiş" : "Tungi rejimga ötiş"}
       title={night ? "Kunduzgi rejim" : "Tungi rejim"}
       className={cn(
         "grid shrink-0 place-items-center text-white/80 transition-colors duration-300 hover:text-white",

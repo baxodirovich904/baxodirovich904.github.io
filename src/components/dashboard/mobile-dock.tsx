@@ -96,7 +96,7 @@ export function MobileDock({
               .map((item) => {
                 const Icon = item.icon;
                 const isActive = item.label === activeSection;
-                const label = mobileLabels[item.label] ?? item.label;
+                const label = mobileLabels[item.label] ?? item.title;
 
                 return (
                   <button

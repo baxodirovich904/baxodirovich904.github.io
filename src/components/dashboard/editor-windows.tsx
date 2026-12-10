@@ -17,8 +17,10 @@ export function EditorWindowsLayer({
   onMove,
   onClearParent,
   bounds,
+  limitH,
   showTitles = true,
   readOnly = false,
+  motion = "idle",
 }: {
   windows: EditWindow[];
   parentId?: string | null;
@@ -28,8 +30,11 @@ export function EditorWindowsLayer({
   onMove: (id: string, x: number, y: number) => void;
   onClearParent: () => void;
   bounds: { w: number; h: number };
+  /** Sahifa balandligi (scroll bilan cho'zilgan). Berilmasa, bounds.h ishlatiladi. */
+  limitH?: number;
   showTitles?: boolean;
   readOnly?: boolean;
+  motion?: "stagger" | "idle" | "out";
 }) {
   const layerRef = useRef<HTMLDivElement>(null);
   const items = windows.filter((item) => item.parentId === parentId);
@@ -40,9 +45,12 @@ export function EditorWindowsLayer({
       className="absolute inset-0 z-10"
       onClick={onClearParent}
     >
-      {items.map((item) => (
+      {items.map((item, index) => (
         <WindowItem
           key={item.id}
+          index={index}
+          motion={parentId ? "idle" : motion}
+          limitH={limitH ?? bounds.h}
           item={item}
           windows={windows}
           selectedId={selectedId}
@@ -60,6 +68,9 @@ export function EditorWindowsLayer({
 }
 
 function WindowItem({
+  index,
+  motion,
+  limitH,
   item,
   windows,
   selectedId,
@@ -71,6 +82,9 @@ function WindowItem({
   showTitles,
   readOnly,
 }: {
+  index: number;
+  motion: "stagger" | "idle" | "out";
+  limitH: number;
   item: EditWindow;
   windows: EditWindow[];
   selectedId: string | null;
@@ -120,7 +134,7 @@ function WindowItem({
     );
     const y = Math.max(
       margin,
-      Math.min(bounds.h - px.h - margin, event.clientY - rect.top - dragRef.current.dy),
+      Math.min(limitH - px.h - margin, event.clientY - rect.top - dragRef.current.dy),
     );
     onMove(item.id, Math.round(x), Math.round(y));
   };
@@ -149,20 +163,22 @@ function WindowItem({
               onActivate(item.id);
             }
       }
-      className={`editor-window absolute overflow-hidden text-white transition-[background-color,border-radius,box-shadow] duration-200 ${readOnly ? "cursor-default" : "cursor-move"}`}
+      className={`editor-window absolute overflow-hidden text-white transition-[background-color,border-radius,box-shadow] duration-200 ${readOnly ? "cursor-default" : "cursor-move"} ${motion === "out" ? "win-exit" : "win-enter"}`}
       style={{
         left: item.x,
         right: typeof item.right === "number" ? item.right : undefined,
-        top: `${item.y * 100}%`,
+        top: px.y,
         width: typeof item.right === "number" ? undefined : px.w,
-        height: `${item.h * 100}%`,
+        height: px.h,
         minWidth: 40,
         borderRadius: item.radius,
         "--editor-opacity": item.opacity,
+        // Oyna tagida soya yo'q; faqat tanlangan oynada tahrirlash ramkasi ko'rinadi.
         boxShadow:
-          selectedId === item.id
-            ? "inset 0 0 0 1px rgba(255,255,255,0.35), 0 20px 50px -30px rgba(0,0,0,0.9)"
-            : "0 20px 50px -30px rgba(0,0,0,0.9)",
+          selectedId === item.id && !readOnly
+            ? "inset 0 0 0 1px rgba(255,255,255,0.35)"
+            : "none",
+        "--i": motion === "stagger" ? Math.min(index, 8) : 0,
       } as CSSProperties}
     >
       {showTitles && (

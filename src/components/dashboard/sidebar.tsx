@@ -20,29 +20,33 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { ProfileCard } from "@/components/dashboard/profile-card";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import type { Session } from "@/lib/auth";
 import { cn } from "@/lib/cn";
 
 type NavItem = {
+  /** Bo'lim kaliti (saqlangan oynalar shu kalit bilan bog'langan) — o'zgartirilmaydi. */
   label: string;
+  /** Ekranda ko'rinadigan nom (yangi alifbo). */
+  title: string;
   icon: LucideIcon;
   group: string;
 };
 
 export const navItems: NavItem[] = [
-  { label: "Bosh sahifa", icon: Home, group: "ASOSIY" },
-  { label: "Hisobot shakillantirish", icon: FileBarChart, group: "ASOSIY" },
-  { label: "Tushum tahlili", icon: TrendingUp, group: "TAHLIL" },
-  { label: "Kilometr tahlili", icon: Gauge, group: "TAHLIL" },
-  { label: "Qatnov tahlili", icon: Ticket, group: "TAHLIL" },
-  { label: "Yo'lovchi oqimi tahlili", icon: Users, group: "TAHLIL" },
-  { label: "Tashuvchilar", icon: Building2, group: "JADVAL" },
-  { label: "Yo'nalishlar", icon: Map, group: "JADVAL" },
-  { label: "Kunlik jadval", icon: CalendarDays, group: "JADVAL" },
-  { label: "Harakat jadvali", icon: Timer, group: "JADVAL" },
-  { label: "Yo'nalish jadvali", icon: Route, group: "JADVAL" },
-  { label: "Sozlamalar", icon: Settings, group: "TIZIM" },
-  { label: "Bildirishnomalar", icon: Bell, group: "TIZIM" },
+  { label: "Bosh sahifa", title: "Boş sahifa", icon: Home, group: "ASOSIY" },
+  { label: "Hisobot shakillantirish", title: "Hisobot şakillantiriş", icon: FileBarChart, group: "ASOSIY" },
+  { label: "Tushum tahlili", title: "Tuşum tahlili", icon: TrendingUp, group: "TAHLIL" },
+  { label: "Kilometr tahlili", title: "Kilometr tahlili", icon: Gauge, group: "TAHLIL" },
+  { label: "Qatnov tahlili", title: "Qatnov tahlili", icon: Ticket, group: "TAHLIL" },
+  { label: "Yo'lovchi oqimi tahlili", title: "Yölovçi oqimi tahlili", icon: Users, group: "TAHLIL" },
+  { label: "Tashuvchilar", title: "Taşuvçilar", icon: Building2, group: "ASOSIY" },
+  { label: "Yo'nalishlar", title: "Yönalişlar", icon: Map, group: "ASOSIY" },
+  { label: "Kunlik jadval", title: "Kunlik jadval", icon: CalendarDays, group: "JADVAL" },
+  { label: "Harakat jadvali", title: "Harakat jadvali", icon: Timer, group: "JADVAL" },
+  { label: "Yo'nalish jadvali", title: "Yönaliş jadvali", icon: Route, group: "JADVAL" },
+  { label: "Sozlamalar", title: "Sozlamalar", icon: Settings, group: "TIZIM" },
+  { label: "Bildirishnomalar", title: "Bildirişnomalar", icon: Bell, group: "TIZIM" },
 ];
 
 export const groups = ["ASOSIY", "TAHLIL", "JADVAL", "TIZIM"];
@@ -138,7 +142,7 @@ export function Sidebar({
         <button
           type="button"
           onClick={onToggle}
-          aria-label={collapsed ? "Menyuni ochish" : "Menyuni yopish"}
+          aria-label={collapsed ? "Menyuni oçiş" : "Menyuni yopiş"}
           className={cn(
             "grid size-8 shrink-0 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20",
             collapsed && "size-10",
@@ -152,7 +156,8 @@ export function Sidebar({
         </button>
       </div>
 
-      <nav ref={navRef} className="sidebar-nav relative shrink-0 px-3 pb-2 pt-1">
+      <ScrollArea className="relative shrink" showBar={!collapsed}>
+      <nav ref={navRef} className="relative px-3 pb-2 pt-1">
         <span
           aria-hidden="true"
           style={indicatorStyle}
@@ -213,17 +218,21 @@ export function Sidebar({
                       <Icon
                         className={cn(
                           "size-[18px] shrink-0 transition-transform duration-300 ease-out",
-                          collapsed && "scale-110 group-hover:scale-150",
+                          collapsed
+                            ? "scale-110 group-hover:scale-150"
+                            : "group-hover:scale-150",
                           isActive ? "text-white" : "text-white/70",
                         )}
                       />
                       <span
                         className={cn(
                           "sidebar-label truncate",
-                          collapsed && "sidebar-label--hidden",
+                          collapsed
+                            ? "sidebar-label--hidden"
+                            : "origin-left group-hover:scale-[1.12]",
                         )}
                       >
-                        {item.label}
+                        {item.title}
                       </span>
                     </button>
                   );
@@ -233,11 +242,12 @@ export function Sidebar({
           );
         })}
       </nav>
+      </ScrollArea>
 
       <div
         className={cn(
-          "relative shrink-0 transition-all duration-300 ease-out",
-          collapsed ? "px-0 pb-2 pt-2" : "px-3 pb-3 pt-2",
+          "relative shrink-0 px-0 transition-all duration-500 ease-out",
+          collapsed ? "pb-2 pt-2" : "pb-3 pt-2",
         )}
       >
         <ProfileCard
@@ -246,6 +256,7 @@ export function Sidebar({
           onOpen={onToggle}
           collapsed={collapsed}
           reveal={reveal}
+          fixedWidth={264}
         />
       </div>
     </aside>
