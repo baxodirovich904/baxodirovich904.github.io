@@ -532,8 +532,9 @@ export function DashboardScreen() {
       setSelectedId(null);
     },
     onPanelSize: setPanelSize,
+    section,
     showTitles: editorVisible,
-    readOnly: mode === "view",
+    readOnly: mode === "view" || !editorVisible,
     motion,
   };
 
