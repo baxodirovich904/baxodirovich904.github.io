@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { EditorScrollPanel } from "@/components/dashboard/editor-scroll-panel";
-import { RevenueAnalysis } from "@/components/dashboard/revenue-analysis";
 import type { EditWindow } from "@/lib/editor-layout";
 import { cn } from "@/lib/cn";
 
@@ -15,7 +14,6 @@ export type EditorPanelProps = {
   onMove: (id: string, x: number, y: number) => void;
   onClearParent: () => void;
   onPanelSize: (size: { w: number; h: number }) => void;
-  section: string;
   showTitles: boolean;
   readOnly: boolean;
   /** Oynalar animatsiyasi: "stagger" — ketma-ket paydo bo'lish, "idle" — oddiy, "out" — yo'qolish. */
@@ -58,18 +56,6 @@ export function MainPanel({
       )}
     >
       <EditorScrollPanel editor={editor} size={size} />
-      {editor.section === "Tushum tahlili" && (
-        <div
-          className={cn(
-            "absolute inset-0 z-20 overflow-y-auto p-4 sm:p-6",
-            editor.readOnly
-              ? "pointer-events-auto bg-[#070b12]/92 backdrop-blur-2xl"
-              : "pointer-events-none bg-[#070b12]/45 opacity-60",
-          )}
-        >
-          <RevenueAnalysis />
-        </div>
-      )}
     </section>
   );
 }

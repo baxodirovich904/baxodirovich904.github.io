@@ -7,6 +7,10 @@ import {
   type PointerEvent,
 } from "react";
 import { WINDOW_MARGIN, toPxRect, type EditWindow } from "@/lib/editor-layout";
+import {
+  RevenueWidget,
+  type RevenueWidgetId,
+} from "@/components/dashboard/revenue-analysis";
 
 export function EditorWindowsLayer({
   windows,
@@ -106,6 +110,14 @@ function WindowItem({
 
   const pointerDown = (event: PointerEvent<HTMLDivElement>) => {
     stop(event);
+    // Ichidagi tugma/input ustida sudrash boshlanmaydi — ular bosilishi kerak.
+    if (
+      (event.target as HTMLElement).closest(
+        "button,input,select,a,textarea,[data-no-drag]",
+      )
+    ) {
+      return;
+    }
     const rect = layerRef.current?.getBoundingClientRect();
     if (!rect) {
       return;
@@ -166,9 +178,12 @@ function WindowItem({
       className={`editor-window absolute overflow-hidden text-white transition-[background-color,border-radius,box-shadow] duration-200 ${readOnly ? "cursor-default" : "cursor-move"} ${motion === "out" ? "win-exit" : "win-enter"}`}
       style={{
         left: item.x,
-        right: typeof item.right === "number" ? item.right : undefined,
+        right:
+          item.fixedLeft || typeof item.right !== "number"
+            ? undefined
+            : item.right,
         top: px.y,
-        width: typeof item.right === "number" ? undefined : px.w,
+        width: item.fixedLeft || typeof item.right !== "number" ? px.w : undefined,
         height: px.h,
         minWidth: 40,
         borderRadius: item.radius,
@@ -181,10 +196,15 @@ function WindowItem({
         "--i": motion === "stagger" ? Math.min(index, 8) : 0,
       } as CSSProperties}
     >
-      {showTitles && (
+      {showTitles && !item.widget && (
         <span className="block px-3 py-2 text-[11px] font-semibold opacity-80">
           {item.title}
         </span>
+      )}
+      {item.widget && (
+        <div className="h-full w-full">
+          <RevenueWidget widget={item.widget as RevenueWidgetId} />
+        </div>
       )}
       {nested.length > 0 && (
         <EditorWindowsLayer

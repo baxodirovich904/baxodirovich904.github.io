@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { EditorScrollPanel } from "@/components/dashboard/editor-scroll-panel";
-import { RevenueAnalysis } from "@/components/dashboard/revenue-analysis";
 import type { EditorPanelProps } from "@/components/dashboard/main-panel";
 
 export function MobileMainPanel(editor: EditorPanelProps) {
@@ -36,17 +35,6 @@ export function MobileMainPanel(editor: EditorPanelProps) {
       style={{ bottom: "calc(var(--dock-height, 60px) + 24px)" }}
     >
       <EditorScrollPanel editor={editor} size={size} />
-      {editor.section === "Tushum tahlili" && (
-        <div
-          className={`absolute inset-0 z-20 overflow-y-auto p-4 ${
-            editor.readOnly
-              ? "pointer-events-auto bg-[#070b12]/92 backdrop-blur-2xl"
-              : "pointer-events-none bg-[#070b12]/45 opacity-60"
-          }`}
-        >
-          <RevenueAnalysis />
-        </div>
-      )}
     </section>
   );
 }

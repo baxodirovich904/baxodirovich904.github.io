@@ -12,6 +12,10 @@
   right?: number;
   /** Saqlash formati: 2 — y va h panel balandligiga nisbatan ulush (1 dan katta bo'lishi mumkin). */
   v?: number;
+  /** Bo'lim ichidagi maxsus boshqaruv elementi (tushum tahlili kabi). */
+  widget?: string;
+  /** Chapga bog'langan oyna: kengligi piksel, o'ng qirraga bog'lanmaydi. */
+  fixedLeft?: boolean;
 };
 
 export const EDITOR_KEY = "bm-editor-windows";
@@ -109,9 +113,18 @@ export function saveWindowsBySection(map: WindowsBySection) {
 }
 
 export function toPxRect(
-  item: Pick<EditWindow, "x" | "y" | "h" | "right">,
+  item: Pick<EditWindow, "x" | "y" | "w" | "h" | "right" | "fixedLeft">,
   bounds: { w: number; h: number },
 ) {
+  if (item.fixedLeft) {
+    const x = Math.max(0, Math.min(item.x, Math.max(0, bounds.w - 48)));
+    return {
+      x,
+      y: item.y * bounds.h,
+      w: Math.max(40, Math.min(item.w, bounds.w - x - 8)),
+      h: item.h * bounds.h,
+    };
+  }
   const right = item.right ?? 0;
   const x = Math.min(item.x, Math.max(0, bounds.w - right - 40));
   return {

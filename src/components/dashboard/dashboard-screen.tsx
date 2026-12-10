@@ -10,6 +10,10 @@ import { MobileDock } from "@/components/dashboard/mobile-dock";
 import { MobileMainPanel } from "@/components/dashboard/mobile-main-panel";
 import { LayoutEditor } from "@/components/dashboard/layout-editor";
 import {
+  RevenueProvider,
+  revenueDefaultWindows,
+} from "@/components/dashboard/revenue-analysis";
+import {
   DEFAULT_STYLE,
   WINDOW_MARGIN,
   WINDOW_RADIUS,
@@ -111,6 +115,9 @@ export function DashboardScreen() {
           window.location.hostname === "127.0.0.1",
       );
       const saved = loadWindowsBySection();
+      if (section === "Tushum tahlili" && !(section in saved)) {
+        saved[section] = revenueDefaultWindows();
+      }
       setWindowsBySection(saved);
       setSavedBySection(loadSectionMap(SAVED_KEY));
       setConfirmedBySection(loadSectionMap(CONFIRMED_KEY));
@@ -532,14 +539,13 @@ export function DashboardScreen() {
       setSelectedId(null);
     },
     onPanelSize: setPanelSize,
-    section,
     showTitles: editorVisible,
     readOnly: mode === "view" || !editorVisible,
     motion,
   };
 
   return (
-    <>
+    <RevenueProvider>
       <div className="dashboard-bg pointer-events-none fixed inset-0">
         <div className="login-fon absolute inset-0" />
         <div className="bg-night-overlay absolute inset-0 bg-black/25" />
@@ -604,6 +610,6 @@ export function DashboardScreen() {
           onRedo={redo}
         />
       )}
-    </>
+    </RevenueProvider>
   );
 }

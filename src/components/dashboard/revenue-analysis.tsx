@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
 import {
-  ArrowLeft,
-  CalendarDays,
-  Download,
-  MapPin,
-  RefreshCw,
-} from "lucide-react";
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import { Download, HelpCircle } from "lucide-react";
+import { WINDOW_RADIUS, type EditWindow } from "@/lib/editor-layout";
 import { cn } from "@/lib/cn";
 
 type Pair = { count: number; sum: number };
@@ -17,27 +19,20 @@ type Row = {
   bus: Pair;
   metro: Pair;
 };
-type Merchant = {
-  name: string;
-  unpaid: Pair;
-  paid: Pair;
-  total: Pair;
-};
+
+export type RevenueWidgetId =
+  | "dateFrom"
+  | "dateTo"
+  | "today"
+  | "yesterday"
+  | "region"
+  | "apply"
+  | "connect"
+  | "table";
 
 const TOKEN_KEY = "bm-atto-token";
 const API = "https://adminpanel.atto.uz/v1.0/operator/dashboard";
 const CITY_NAVOIY = "567693733802278884";
-
-const paymentTypes: Array<{ key: string; label: string }> = [
-  { key: "transport", label: "Transport karta" },
-  { key: "bank", label: "Bank karta" },
-  { key: "virtual", label: "Virtual karta" },
-  { key: "qr", label: "QR bilet" },
-  { key: "aggregator", label: "Agregator" },
-  { key: "cash", label: "Naqd to‘lov" },
-  { key: "privilege", label: "Imtiyozli" },
-  { key: "tariff", label: "Tarif rejasi" },
-];
 
 const demoRows: Row[] = [
   { key: "transport", label: "Transport karta", bus: { count: 156, sum: 302000 }, metro: { count: 0, sum: 0 } },
@@ -50,28 +45,14 @@ const demoRows: Row[] = [
   { key: "tariff", label: "Tarif rejasi", bus: { count: 52, sum: 0 }, metro: { count: 0, sum: 0 } },
 ];
 
-const demoMerchants: Record<string, Merchant[]> = {
-  bank: [
-    { name: "AVTOBUS", unpaid: { count: 559, sum: 1118000 }, paid: { count: 26721, sum: 53342000 }, total: { count: 27280, sum: 54460000 } },
-    { name: "“AXMEDOV GRAND GROUP” MCHJ", unpaid: { count: 111, sum: 222000 }, paid: { count: 4485, sum: 8949200 }, total: { count: 4596, sum: 9171200 } },
-    { name: "“NAVOIY TRANSPORT EKSPEDITORLIK” MCHJ", unpaid: { count: 51, sum: 102000 }, paid: { count: 2082, sum: 4156800 }, total: { count: 2133, sum: 4258800 } },
-    { name: "“NAVSHAHTRANSXIZMAT” MCHJ", unpaid: { count: 397, sum: 794000 }, paid: { count: 20154, sum: 40236000 }, total: { count: 20551, sum: 41030000 } },
-  ],
-};
-
 const pad = (n: number) => String(n).padStart(2, "0");
-const dateValue = (d: Date) =>
-  `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
-const timeValue = (d: Date, end = false) =>
-  `${dateValue(d)} ${end ? "23:59" : "00:00"}`;
+const dateValue = (d: Date) => `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
+const timeValue = (d: Date, end = false) => `${dateValue(d)} ${end ? "23:59" : "00:00"}`;
 const apiDate = (d: Date, end = false) =>
   `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${end ? "23:59:59" : "00:00:00"}`;
 const parseDate = (text: string) => {
   const m = text.match(/(\d{2})\.(\d{2})\.(\d{4})/);
-  if (!m) {
-    return new Date();
-  }
-  return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+  return m ? new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1])) : new Date();
 };
 const fmt = (n: number) => new Intl.NumberFormat("uz-UZ").format(n);
 
@@ -87,17 +68,16 @@ function collectRows(...sources: unknown[]): Row[] {
   const map = new Map<string, Row>();
   demoRows.forEach((row) => map.set(row.key, { ...row }));
   for (const source of sources) {
-    const data = (source as { data?: Record<string, unknown> })?.data ?? source;
-    if (!data || typeof data !== "object") {
-      continue;
-    }
-    const d = data as Record<string, unknown>;
+    const d = ((source as { data?: Record<string, unknown> })?.data ?? source) as
+      | Record<string, unknown>
+      | null;
+    if (!d || typeof d !== "object") continue;
     const set = (key: string, a: unknown, b?: unknown) => {
       const row = map.get(key);
       if (!row) return;
-      const v = (pairFrom(a).count || pairFrom(b).count) ? pairFrom(a) : pairFrom(b);
-      if (v.count || v.sum) {
-        row.bus = v;
+      const value = pairFrom(a).count || pairFrom(b).count ? pairFrom(a) : pairFrom(b);
+      if (value.count || value.sum) {
+        row.bus = value;
         row.metro = pairFrom(b);
       }
     };
@@ -111,413 +91,311 @@ function collectRows(...sources: unknown[]): Row[] {
   return [...map.values()];
 }
 
-export function RevenueAnalysis() {
-  const [token, setToken] = useState(() => {
+type RevenueState = {
+  from: string;
+  setFrom: (value: string) => void;
+  to: string;
+  setTo: (value: string) => void;
+  city: string;
+  rows: Row[];
+  token: string;
+  setToken: (value: string) => void;
+  help: boolean;
+  setHelp: (value: boolean) => void;
+  loading: boolean;
+  demo: boolean;
+  apply: () => void;
+  quick: (kind: "Bugun" | "Kecha") => void;
+  exportCsv: (rows: Row[]) => void;
+};
+
+const RevenueContext = createContext<RevenueState | null>(null);
+
+export function useRevenue() {
+  const value = useContext(RevenueContext);
+  if (!value) {
+    throw new Error("RevenueProvider topilmadi");
+  }
+  return value;
+}
+
+export function RevenueProvider({ children }: { children: ReactNode }) {
+  const [token, setTokenState] = useState(() => {
     try {
       return window.localStorage.getItem(TOKEN_KEY) ?? "";
     } catch {
       return "";
     }
   });
-  const [tokenDraft, setTokenDraft] = useState(token);
-  const [tokenOpen, setTokenOpen] = useState(false);
-  const [from, setFrom] = useState(timeValue(new Date()));
-  const [to, setTo] = useState(timeValue(new Date(), true));
-  const [city, setCity] = useState(CITY_NAVOIY);
-  const [cities, setCities] = useState<Array<{ id: string; name: string }>>([
-    { id: CITY_NAVOIY, name: "Навоий" },
-  ]);
+  const [from, setFrom] = useState(() => timeValue(new Date()));
+  const [to, setTo] = useState(() => timeValue(new Date(), true));
+  const [city] = useState(CITY_NAVOIY);
   const [rows, setRows] = useState<Row[]>(demoRows);
-  const [type, setType] = useState<string | null>(null);
-  const [detail, setDetail] = useState(false);
-  const [view, setView] = useState<"grid" | "table">("grid");
+  const [help, setHelp] = useState(false);
   const [loading, setLoading] = useState(false);
   const [demo, setDemo] = useState(true);
 
-  const range = useMemo(() => ({ from: parseDate(from), to: parseDate(to) }), [from, to]);
-
-  const fetchJson = async (url: string) => {
-    const response = await fetch(url, {
-      headers: { token, language: "uz", Accept: "application/json" },
-    });
-    if (!response.ok) {
-      throw new Error(String(response.status));
-    }
-    return response.json();
-  };
-
-  const load = async () => {
-    if (!token) {
-      setRows(demoRows);
-      setDemo(true);
-      return;
-    }
-    setLoading(true);
-    const q = `from=${apiDate(range.from)}&to=${apiDate(range.to, true)}&cityIds[]=${city}`;
+  const setToken = useCallback((value: string) => {
+    setTokenState(value);
     try {
-      const [cards, qr, agg, cash, privilege, tariffs] = await Promise.allSettled([
-        fetchJson(`${API}/main/trans-cards/new/v2?${q}`),
-        fetchJson(`${API}/main/qr/ocity?${q}`),
-        fetchJson(`${API}/main/aggregator/qr?${q}`),
-        fetchJson(`${API}/main/bus-cash-qr/new?${q}`),
-        fetchJson(`${API}/main/privilege?${q}`),
-        fetchJson(`${API}/main/tariffs?${q}`),
-      ]);
-      const values = [cards, qr, agg, cash, privilege, tariffs].map((r) =>
-        r.status === "fulfilled" ? r.value : null,
-      );
-      if (!values.some(Boolean)) {
-        throw new Error("empty");
-      }
-      setRows(collectRows(...values));
-      setDemo(false);
+      window.localStorage.setItem(TOKEN_KEY, value);
     } catch {
+      // storage unavailable
+    }
+  }, []);
+
+  const apply = useCallback(() => {
+    if (!token) {
       setRows(demoRows);
       setDemo(true);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    if (!token) {
       return;
     }
-    const frame = window.requestAnimationFrame(() => {
-      void load();
-      fetchJson(`${API}/transaction/cities`)
-        .then((json) => {
-          const list = (json?.data?.cities ?? json?.data ?? []) as Array<{ id?: string; name?: string }>;
-          if (Array.isArray(list) && list.length) {
-            setCities(list.map((c) => ({ id: String(c.id ?? ""), name: c.name ?? "—" })));
-          }
-        })
-        .catch(() => undefined);
-    });
-    return () => window.cancelAnimationFrame(frame);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token]);
+    const start = parseDate(from);
+    const end = parseDate(to);
+    const q = `from=${apiDate(start)}&to=${apiDate(end, true)}&cityIds[]=${city}`;
+    const get = async (url: string) => {
+      const response = await fetch(url, {
+        headers: { token, language: "uz", Accept: "application/json" },
+      });
+      if (!response.ok) throw new Error(String(response.status));
+      return response.json();
+    };
+    setLoading(true);
+    Promise.allSettled([
+      get(`${API}/main/trans-cards/new/v2?${q}`),
+      get(`${API}/main/qr/ocity?${q}`),
+      get(`${API}/main/aggregator/qr?${q}`),
+      get(`${API}/main/bus-cash-qr/new?${q}`),
+      get(`${API}/main/privilege?${q}`),
+      get(`${API}/main/tariffs?${q}`),
+    ])
+      .then((results) => {
+        const values = results.map((r) => (r.status === "fulfilled" ? r.value : null));
+        if (!values.some(Boolean)) throw new Error("empty");
+        setRows(collectRows(...values));
+        setDemo(false);
+      })
+      .catch(() => {
+        setRows(demoRows);
+        setDemo(true);
+      })
+      .finally(() => setLoading(false));
+  }, [token, from, to, city]);
 
-  const quick = (kind: string) => {
-    const end = new Date();
-    const start = new Date(end);
-    if (kind === "Kecha") {
-      start.setDate(start.getDate() - 1);
-      end.setDate(end.getDate() - 1);
-    } else if (kind === "Hafta") {
-      start.setDate(start.getDate() - 7);
-    } else if (kind === "Yarim oy") {
-      start.setDate(start.getDate() - 15);
-    } else if (kind === "Bir Oy") {
-      start.setMonth(start.getMonth() - 1);
-    }
-    setFrom(timeValue(start));
-    setTo(timeValue(end, true));
-    window.setTimeout(() => void load(), 0);
-  };
+  const quick = useCallback((kind: "Bugun" | "Kecha") => {
+    const day = new Date();
+    if (kind === "Kecha") day.setDate(day.getDate() - 1);
+    setFrom(timeValue(day));
+    setTo(timeValue(day, true));
+  }, []);
 
-  const totals = useMemo(() => {
-    const all = rows.reduce(
-      (acc, row) => ({
-        bus: { count: acc.bus.count + row.bus.count, sum: acc.bus.sum + row.bus.sum },
-        metro: { count: acc.metro.count + row.metro.count, sum: acc.metro.sum + row.metro.sum },
-      }),
-      { bus: { count: 0, sum: 0 }, metro: { count: 0, sum: 0 } },
-    );
-    return all;
-  }, [rows]);
-
-  const current = rows.find((row) => row.key === type);
-  const merchants: Merchant[] = useMemo(() => {
-    if (!current) return [];
-    const source = demoMerchants[current.key] ?? [];
-    if (source.length) return source;
-    const paid = current.bus;
-    const unpaid = { count: Math.round(paid.count * 0.02), sum: Math.round(paid.sum * 0.02) };
-    return [
-      {
-        name: "AVTOBUS",
-        unpaid,
-        paid: { count: paid.count - unpaid.count, sum: paid.sum - unpaid.sum },
-        total: paid,
-      },
-    ];
-  }, [current]);
-
-  const exportCsv = () => {
-    const head = "Nomi,To'lanmagan soni,To'lanmagan summa,To'langan soni,To'langan summa,Jami soni,Jami summa\n";
-    const body = merchants
-      .map((m) =>
-        [m.name, m.unpaid.count, m.unpaid.sum, m.paid.count, m.paid.sum, m.total.count, m.total.sum].join(","),
-      )
-      .join("\n");
+  const exportCsv = useCallback((list: Row[]) => {
+    const head = "To'lov turi,Avtobus sayohatlar,Avtobus summasi\n";
+    const body = list.map((row) => [row.label, row.bus.count, row.bus.sum].join(",")).join("\n");
     const url = URL.createObjectURL(new Blob(["\uFEFF", head, body], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a");
     a.href = url;
     a.download = "tushum-tahlili.csv";
     a.click();
     URL.revokeObjectURL(url);
-  };
+  }, []);
 
-  const controls = (
-    <div className="mb-4 flex flex-wrap items-center gap-2">
-      <label className="flex items-center gap-2 rounded-xl bg-white/[0.06] px-3 py-2">
-        <span className="text-[10px] text-white/50">Dan</span>
-        <input
-          value={from}
-          onChange={(e) => setFrom(e.target.value)}
-          className="w-[130px] bg-transparent text-[11px] text-white outline-none"
-        />
-      </label>
-      <span className="text-white/35">—</span>
-      <label className="flex items-center gap-2 rounded-xl bg-white/[0.06] px-3 py-2">
-        <span className="text-[10px] text-white/50">Gacha</span>
-        <input
-          value={to}
-          onChange={(e) => setTo(e.target.value)}
-          className="w-[130px] bg-transparent text-[11px] text-white outline-none"
-        />
-      </label>
-      <div className="flex flex-wrap gap-1">
-        {["Bugun", "Kecha", "Hafta", "Yarim oy", "Bir Oy"].map((name) => (
-          <button
-            key={name}
-            type="button"
-            onClick={() => quick(name)}
-            className="rounded-lg bg-white/[0.06] px-2 py-1.5 text-[10px] text-white/70 transition hover:bg-white/15"
-          >
-            {name}
-          </button>
-        ))}
-      </div>
-      <label className="flex items-center gap-1 rounded-xl bg-white/[0.06] px-3 py-2 text-[10px] text-white/60">
-        <MapPin className="size-3" />
-        <select
-          value={city}
-          onChange={(e) => setCity(e.target.value)}
-          className="max-w-[130px] bg-transparent text-[11px] text-white outline-none"
-        >
-          {cities.map((c) => (
-            <option key={c.id} value={c.id} className="bg-night-900">
-              {c.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <button
-        type="button"
-        onClick={() => void load()}
-        className="flex items-center gap-1 rounded-xl bg-white/15 px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-white/25"
-      >
-        {loading ? <RefreshCw className="size-3 animate-spin" /> : <CalendarDays className="size-3" />}
-        Qo‘llash
-      </button>
-      <button
-        type="button"
-        onClick={() => setTokenOpen((value) => !value)}
-        className="ml-auto rounded-xl bg-white/[0.06] px-3 py-2 text-[10px] text-white/60 transition hover:bg-white/15"
-      >
-        {token ? "ATTO ulangan" : "ATTO bog‘lash"}
-      </button>
-    </div>
+  const value = useMemo<RevenueState>(
+    () => ({ from, setFrom, to, setTo, city, rows, token, setToken, help, setHelp, loading, demo, apply, quick, exportCsv }),
+    [from, to, city, rows, token, setToken, help, loading, demo, apply, quick, exportCsv],
   );
 
-  if (tokenOpen) {
-    return (
-      <div className="mx-auto max-w-xl rounded-[22px] bg-white/[0.07] p-5 text-white">
-        <p className="text-sm font-semibold">ATTO bog‘lash</p>
-        <p className="mt-1 text-[11px] leading-relaxed text-white/60">
-          dashboard.atto.uz saytiga kiring, so‘ng token qiymatini shu yerga kiriting. U faqat shu
-          brauzerda saqlanadi.
-        </p>
-        <input
-          value={tokenDraft}
-          onChange={(e) => setTokenDraft(e.target.value)}
-          placeholder="token"
-          className="mt-3 w-full rounded-xl bg-white/10 px-3 py-2 text-xs outline-none"
-        />
-        <div className="mt-3 flex gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              try {
-                window.localStorage.setItem(TOKEN_KEY, tokenDraft.trim());
-              } catch {
-                // storage unavailable
-              }
-              setToken(tokenDraft.trim());
-              setTokenOpen(false);
-            }}
-            className="rounded-xl bg-white/20 px-4 py-2 text-[11px] font-semibold"
-          >
-            Saqlash
-          </button>
-          <button
-            type="button"
-            onClick={() => setTokenOpen(false)}
-            className="rounded-xl bg-white/10 px-4 py-2 text-[11px]"
-          >
-            Bekor qilish
-          </button>
-        </div>
-      </div>
-    );
-  }
+  return <RevenueContext.Provider value={value}>{children}</RevenueContext.Provider>;
+}
 
-  if (type && current) {
-    return (
-      <div className="text-white">
-        <button
-          type="button"
-          onClick={() => setType(null)}
-          className="mb-3 flex items-center gap-1 text-[11px] text-white/60 transition hover:text-white"
-        >
-          <ArrowLeft className="size-3" /> Hamma sayohatlar
-        </button>
-        <h2 className="text-sm font-bold">{current.label} tranzaksiyalari</h2>
-        {controls}
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-2 text-[11px] text-white/70">
-            <input
-              type="checkbox"
-              checked={detail}
-              onChange={(e) => setDetail(e.target.checked)}
-              className="accent-white/70"
-            />
-            Batafsil ko‘rsatish
-          </label>
-          {(["grid", "table"] as const).map((name) => (
-            <button
-              key={name}
-              type="button"
-              onClick={() => setView(name)}
-              className={cn(
-                "rounded-lg px-3 py-1.5 text-[10px] transition",
-                view === name ? "bg-white/20 text-white" : "bg-white/[0.06] text-white/60",
-              )}
-            >
-              {name === "grid" ? "Ustun" : "Jadval"}
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={exportCsv}
-            className="ml-auto flex items-center gap-1 rounded-lg bg-white/10 px-3 py-1.5 text-[10px] transition hover:bg-white/20"
-          >
-            <Download className="size-3" /> Excelga eksport
-          </button>
-          {demo && <span className="text-[9px] text-white/40">Demo ma’lumotlar</span>}
-        </div>
+/** Section defaults: each control is a separate, editable window. */
+export function revenueDefaultWindows(): EditWindow[] {
+  const raw: Array<[RevenueWidgetId, string, number, number, number, number]> = [
+    ["dateFrom", "Dan", 16, 14, 150, 52],
+    ["dateTo", "Gacha", 176, 14, 150, 52],
+    ["today", "Bugun", 336, 14, 80, 52],
+    ["yesterday", "Kecha", 426, 14, 80, 52],
+    ["region", "Viloyat", 516, 14, 140, 52],
+    ["apply", "Qo‘llash", 666, 14, 110, 52],
+    ["connect", "ATTO bog‘lash", 786, 14, 170, 52],
+    ["table", "Tushum jadvali", 16, 86, 1064, 620],
+  ];
+  return raw.map(([widget, title, x, y, w, h]) => ({
+    id: `rev-${widget}`,
+    title,
+    x,
+    y: y / 860,
+    w,
+    h: h / 860,
+    opacity: 0.09,
+    radius: WINDOW_RADIUS,
+    parentId: null,
+    right: 1100 - x - w,
+    v: 2,
+    widget,
+    fixedLeft: true,
+  }));
+}
 
-        {view === "grid" ? (
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {merchants.map((m) => (
-              <div key={m.name} className="rounded-[20px] bg-white/[0.06] p-4">
-                <p className="truncate text-[11px] font-semibold">{m.name}</p>
-                <p className="mt-2 text-[10px] text-white/50">Sayohatlar</p>
-                <p className="text-lg font-bold">{fmt(m.total.count)}</p>
-                {detail && (
-                  <p className="text-[10px] text-white/50">
-                    To‘langan {fmt(m.paid.count)} · To‘lanmagan {fmt(m.unpaid.count)}
-                  </p>
-                )}
-                <p className="mt-1 text-[10px] text-white/50">Summa</p>
-                <p className="text-lg font-bold">{fmt(m.total.sum)}</p>
-                {detail && (
-                  <p className="text-[10px] text-white/50">
-                    To‘langan {fmt(m.paid.sum)} · To‘lanmagan {fmt(m.unpaid.sum)}
-                  </p>
-                )}
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="overflow-x-auto rounded-[20px] bg-white/[0.05]">
-            <table className="w-full text-left text-[10px]">
-              <thead className="text-white/50">
-                <tr>
-                  <th className="px-3 py-2">Nomi</th>
-                  <th className="px-3 py-2">To‘lanmagan soni</th>
-                  <th className="px-3 py-2">To‘lanmagan summa</th>
-                  <th className="px-3 py-2">To‘langan soni</th>
-                  <th className="px-3 py-2">To‘langan summa</th>
-                  <th className="px-3 py-2">Jami soni</th>
-                  <th className="px-3 py-2">Jami summa</th>
-                </tr>
-              </thead>
-              <tbody>
-                {merchants.map((m) => (
-                  <tr key={m.name} className="border-t border-white/10">
-                    <td className="px-3 py-2">{m.name}</td>
-                    <td className="px-3 py-2">{fmt(m.unpaid.count)}</td>
-                    <td className="px-3 py-2">{fmt(m.unpaid.sum)}</td>
-                    <td className="px-3 py-2">{fmt(m.paid.count)}</td>
-                    <td className="px-3 py-2">{fmt(m.paid.sum)}</td>
-                    <td className="px-3 py-2">{fmt(m.total.count)}</td>
-                    <td className="px-3 py-2">{fmt(m.total.sum)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-    );
-  }
-
+function DateField({ which }: { which: "from" | "to" }) {
+  const { from, setFrom, to, setTo } = useRevenue();
   return (
-    <div className="text-white">
-      <h2 className="text-sm font-bold">Hamma sayohatlar</h2>
-      <p className="mt-0.5 text-[10px] text-white/50">
-        To‘lov turlari bo‘yicha sayohatlar va summasi
-      </p>
-      {controls}
-      <div className="overflow-x-auto rounded-[20px] bg-white/[0.05]">
-        <table className="w-full text-left text-[11px]">
-          <thead className="text-white/50">
+    <div className="flex h-full items-center gap-1.5 px-2">
+      <span className="shrink-0 text-[9px] text-white/50">{which === "from" ? "Dan" : "Gacha"}</span>
+      <input
+        data-no-drag="1"
+        value={which === "from" ? from : to}
+        onChange={(e) => (which === "from" ? setFrom(e.target.value) : setTo(e.target.value))}
+        className="min-w-0 flex-1 bg-transparent text-[10px] text-white outline-none"
+      />
+    </div>
+  );
+}
+
+function TableWidget() {
+  const { rows, demo, exportCsv } = useRevenue();
+  const total = rows.reduce(
+    (acc, row) => ({ count: acc.count + row.bus.count, sum: acc.sum + row.bus.sum }),
+    { count: 0, sum: 0 },
+  );
+  return (
+    <div className="flex h-full flex-col p-2">
+      <div className="mb-1 flex items-center gap-2">
+        <span className="text-[10px] font-semibold text-white/70">To‘lov turlari bo‘yicha sayohatlar</span>
+        <button
+          data-no-drag="1"
+          type="button"
+          onClick={() => exportCsv(rows)}
+          className="ml-auto flex items-center gap-1 rounded-lg bg-white/10 px-2 py-1 text-[9px] transition hover:bg-white/20"
+        >
+          <Download className="size-3" /> Excel
+        </button>
+        {demo && <span className="text-[8px] text-white/40">Demo</span>}
+      </div>
+      <div className="min-h-0 flex-1 overflow-auto">
+        <table className="w-full text-left text-[10px]">
+          <thead className="sticky top-0 bg-[#0b1018]/95 text-white/45">
             <tr>
-              <th className="px-3 py-2">To‘lov turi</th>
-              <th className="px-3 py-2">Avtobus: sayohatlar</th>
-              <th className="px-3 py-2">Avtobus: summa</th>
-              <th className="px-3 py-2">Metro: sayohatlar</th>
-              <th className="px-3 py-2">Metro: summa</th>
+              <th className="px-2 py-1">To‘lov turi</th>
+              <th className="px-2 py-1">Sayohatlar</th>
+              <th className="px-2 py-1">Summasi</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.key} className="border-t border-white/10 hover:bg-white/[0.06]">
-                <td className="px-3 py-2 font-semibold">
-                  <button type="button" onClick={() => setType(row.key)} className="text-left">
-                    {row.label}
-                  </button>
-                </td>
-                <td className="px-3 py-2">
-                  <button type="button" onClick={() => setType(row.key)}>{fmt(row.bus.count)}</button>
-                </td>
-                <td className="px-3 py-2">
-                  <button type="button" onClick={() => setType(row.key)}>{fmt(row.bus.sum)}</button>
-                </td>
-                <td className="px-3 py-2">{fmt(row.metro.count)}</td>
-                <td className="px-3 py-2">{fmt(row.metro.sum)}</td>
+              <tr key={row.key} className="border-t border-white/10">
+                <td className="px-2 py-1">{row.label}</td>
+                <td className="px-2 py-1">{fmt(row.bus.count)}</td>
+                <td className="px-2 py-1">{fmt(row.bus.sum)}</td>
               </tr>
             ))}
-            <tr className="border-t border-white/15 bg-white/[0.06] font-bold">
-              <td className="px-3 py-2">Baarcha sayohatlar</td>
-              <td className="px-3 py-2">{fmt(totals.bus.count)}</td>
-              <td className="px-3 py-2">{fmt(totals.bus.sum)}</td>
-              <td className="px-3 py-2">{fmt(totals.metro.count)}</td>
-              <td className="px-3 py-2">{fmt(totals.metro.sum)}</td>
+            <tr className="border-t border-white/20 font-bold">
+              <td className="px-2 py-1">Baarcha sayohatlar</td>
+              <td className="px-2 py-1">{fmt(total.count)}</td>
+              <td className="px-2 py-1">{fmt(total.sum)}</td>
             </tr>
           </tbody>
         </table>
       </div>
-      {demo && (
-        <p className="mt-2 text-[9px] text-white/40">
-          Demo ma’lumotlar — jonli ma’lumot uchun ATTO tokenini bog‘lang.
-        </p>
+    </div>
+  );
+}
+
+function ConnectWidget() {
+  const { token, setToken, help, setHelp } = useRevenue();
+  const [value, setValue] = useState(token);
+  return (
+    <div className="relative flex h-full items-center gap-1.5 px-2">
+      <button
+        data-no-drag="1"
+        type="button"
+        title="Token qanday olinadi"
+        onClick={() => setHelp(!help)}
+        className="grid size-4 shrink-0 place-items-center rounded-full bg-white/15 text-[9px] font-bold"
+      >
+        <HelpCircle className="size-3" />
+      </button>
+      <input
+        data-no-drag="1"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        placeholder={token ? "Ulangan" : "token"}
+        className="min-w-0 flex-1 bg-transparent text-[9px] text-white outline-none placeholder:text-white/40"
+      />
+      <button
+        data-no-drag="1"
+        type="button"
+        onClick={() => setToken(value.trim())}
+        className="shrink-0 rounded-md bg-white/15 px-1.5 py-0.5 text-[9px]"
+      >
+        OK
+      </button>
+      {help && (
+        <div
+          data-no-drag="1"
+          className="absolute right-0 top-full z-50 mt-1 w-56 rounded-xl bg-[#0b1018] p-2 text-[9px] leading-relaxed text-white/80 shadow-xl"
+        >
+          1. dashboard.atto.uz ga kiring.<br />
+          2. F12 → Application → Local Storage → <b>token</b> qiymatini oling.<br />
+          3. Qiymatni shu oynaga kiriting va OK bosing.
+        </div>
       )}
     </div>
   );
 }
 
-export const paymentTypeCount = paymentTypes.length;
+export function RevenueWidget({ widget }: { widget: RevenueWidgetId }) {
+  const { apply, quick, loading } = useRevenue();
+  switch (widget) {
+    case "dateFrom":
+      return <DateField which="from" />;
+    case "dateTo":
+      return <DateField which="to" />;
+    case "today":
+      return (
+        <button
+          data-no-drag="1"
+          type="button"
+          onClick={() => quick("Bugun")}
+          className="h-full w-full text-[10px] transition hover:bg-white/10"
+        >
+          Bugun
+        </button>
+      );
+    case "yesterday":
+      return (
+        <button
+          data-no-drag="1"
+          type="button"
+          onClick={() => quick("Kecha")}
+          className="h-full w-full text-[10px] transition hover:bg-white/10"
+        >
+          Kecha
+        </button>
+      );
+    case "region":
+      return (
+        <div className={cn("flex h-full items-center gap-1 px-2 text-[10px]")}>
+          <span className="text-white/50">Viloyat:</span>
+          <span className="truncate text-white">Navoiy</span>
+        </div>
+      );
+    case "apply":
+      return (
+        <button
+          data-no-drag="1"
+          type="button"
+          onClick={apply}
+          className="h-full w-full text-[10px] font-semibold transition hover:bg-white/15"
+        >
+          {loading ? "..." : "Qo‘llash"}
+        </button>
+      );
+    case "connect":
+      return <ConnectWidget />;
+    case "table":
+      return <TableWidget />;
+    default:
+      return null;
+  }
+}
