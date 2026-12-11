@@ -2,9 +2,7 @@
 
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import {
-  Check,
   Copy,
-  Pencil,
   Plus,
   Redo2,
   RotateCcw,
@@ -29,7 +27,7 @@ export function LayoutEditor({
   selectedId,
   parentId,
   panelSize,
-  mode,
+  onEditingChange,
   defaults,
   onDefaults,
   canUndo,
@@ -37,10 +35,8 @@ export function LayoutEditor({
   onAdd,
   onDuplicate,
   onSave,
-  onConfirm,
-  onEdit,
+  onReset,
   onRemove,
-  onClear,
   onStyle,
   onSimpleStyle,
   onUndo,
@@ -50,7 +46,7 @@ export function LayoutEditor({
   selectedId: string | null;
   parentId: string | null;
   panelSize: { w: number; h: number };
-  mode: "edit" | "view";
+  onEditingChange: (value: boolean) => void;
   defaults: typeof DEFAULT_STYLE;
   onDefaults: (defaults: typeof DEFAULT_STYLE) => void;
   canUndo: boolean;
@@ -58,26 +54,22 @@ export function LayoutEditor({
   onAdd: () => void;
   onDuplicate: () => void;
   onSave: () => void;
-  onConfirm: () => void;
-  onEdit: () => void;
+  onReset: () => void;
   onRemove: () => void;
-  onClear: () => void;
   onStyle: (id: string, key: "w" | "h", value: number) => void;
   onSimpleStyle: (id: string, key: "opacity" | "radius", value: number) => void;
   onUndo: () => void;
   onRedo: () => void;
 }) {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [position, setPosition] = useState<{ x: number; y: number } | null>(null);
   const dragRef = useRef<{ dx: number; dy: number } | null>(null);
   const shellRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
-      setPosition({
-        x: window.innerWidth - 280,
-        y: 16,
-      });
+      setPosition({ x: window.innerWidth - 280, y: 16 });
     });
     return () => window.cancelAnimationFrame(frame);
   }, []);
@@ -90,14 +82,9 @@ export function LayoutEditor({
     ? { w: parent.w * panelSize.w, h: parent.h * panelSize.h }
     : panelSize;
   const style = selected
-    ? {
-        ...toPxRect(selected, bounds),
-        opacity: selected.opacity,
-        radius: selected.radius,
-      }
+    ? { ...toPxRect(selected, bounds), opacity: selected.opacity, radius: selected.radius }
     : defaults;
   const maxW = Math.max(120, bounds.w - WINDOW_MARGIN * 2);
-  // Asosiy maydondagi oyna balandligi cheklanmaydi (sahifa pastga cho'ziladi).
   const maxH = parent
     ? Math.max(80, bounds.h - WINDOW_MARGIN * 2)
     : Math.max(80, bounds.h * 8);
@@ -115,10 +102,7 @@ export function LayoutEditor({
   };
 
   const pointerDown = (event: PointerEvent<HTMLElement>) => {
-    if (
-      open &&
-      (event.target as HTMLElement).closest("button, input")
-    ) {
+    if (open && (event.target as HTMLElement).closest("button, input")) {
       return;
     }
     const rect =
@@ -136,9 +120,7 @@ export function LayoutEditor({
   };
 
   const pointerMove = (event: PointerEvent<HTMLElement>) => {
-    if (!dragRef.current) {
-      return;
-    }
+    if (!dragRef.current) return;
     const size = shellRef.current?.getBoundingClientRect();
     setPosition({
       x: Math.max(0, Math.min(window.innerWidth - (size?.width ?? 248), event.clientX - dragRef.current.dx)),
@@ -160,15 +142,22 @@ export function LayoutEditor({
     onPointerCancel: pointerUp,
   };
 
+  const close = () => {
+    setOpen(false);
+    onEditingChange(false);
+  };
+
   if (!open) {
     return (
       <button
         type="button"
-        {...dragProps}
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setOpen(true);
+          onEditingChange(true);
+        }}
         aria-label="Tahrir asboblari"
-        className="fixed z-[120] grid size-10 cursor-move place-items-center rounded-full bg-white/15 text-white backdrop-blur-xl transition hover:bg-white/25"
-        style={position ? { left: position.x, top: position.y } : { right: 16, top: 16 }}
+        title="Oynalarni tahrirlash"
+        className="fixed left-4 top-4 z-[120] grid size-10 place-items-center rounded-full bg-white/15 text-white shadow-[0_12px_30px_-12px_rgba(0,0,0,0.9)] backdrop-blur-xl transition hover:bg-white/25"
       >
         <Settings2 className="size-4" />
       </button>
@@ -186,31 +175,11 @@ export function LayoutEditor({
         <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider">
           <Settings2 className="size-4" /> Oyna tahriri
         </p>
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          aria-label="Yopiş"
-          className="text-white/60 transition hover:text-white"
-        >
+        <button type="button" onClick={close} aria-label="Yopiş" className="text-white/60 transition hover:text-white">
           <X className="size-4" />
         </button>
       </div>
 
-      {mode === "view" ? (
-        <div className="space-y-2">
-          <p className="text-[10px] text-white/50">
-            Tasdiqlangan oynalar sayt köriniş sifatida saqlangan.
-          </p>
-          <button
-            type="button"
-            onClick={onEdit}
-            className="flex w-full items-center justify-center gap-1 rounded-xl bg-white/10 py-2 text-[10px] transition hover:bg-white/20"
-          >
-            <Pencil className="size-3.5" /> Tahrirlash
-          </button>
-        </div>
-      ) : (
-        <>
       <p className="mb-2 text-[10px] text-white/50">
         {parentId
           ? `Ichiga oyna: ${windows.find((item) => item.id === parentId)?.title ?? ""}`
@@ -220,115 +189,49 @@ export function LayoutEditor({
       </p>
 
       <div className="mb-2 grid grid-cols-3 gap-1.5">
-        <button
-          type="button"
-          onClick={onAdd}
-          className="flex items-center justify-center gap-1 rounded-xl bg-white/10 py-2 text-[10px] transition hover:bg-white/20"
-        >
+        <button type="button" onClick={onAdd} className="flex items-center justify-center gap-1 rounded-xl bg-white/10 py-2 text-[10px] transition hover:bg-white/20">
           <Plus className="size-3.5" /> Oyna
         </button>
-        <button
-          type="button"
-          onClick={onRemove}
-          disabled={!selected}
-          className="flex items-center justify-center gap-1 rounded-xl bg-white/10 py-2 text-[10px] transition hover:bg-white/20 disabled:opacity-40"
-        >
+        <button type="button" onClick={onRemove} disabled={!selected} className="flex items-center justify-center gap-1 rounded-xl bg-white/10 py-2 text-[10px] transition hover:bg-white/20 disabled:opacity-40">
           <Trash2 className="size-3.5" /> Öçir
         </button>
-        <button
-          type="button"
-          onClick={onClear}
-          className="flex items-center justify-center gap-1 rounded-xl bg-white/10 py-2 text-[10px] transition hover:bg-white/20"
-        >
-          <RotateCcw className="size-3.5" /> Tozala
-        </button>
-      </div>
-
-      <div className="mb-2 grid grid-cols-3 gap-1.5">
-        <button
-          type="button"
-          onClick={onDuplicate}
-          disabled={!selected}
-          className="flex items-center justify-center gap-1 rounded-xl bg-white/10 py-2 text-[10px] transition hover:bg-white/20 disabled:opacity-40"
-        >
+        <button type="button" onClick={onDuplicate} disabled={!selected} className="flex items-center justify-center gap-1 rounded-xl bg-white/10 py-2 text-[10px] transition hover:bg-white/20 disabled:opacity-40">
           <Copy className="size-3.5" /> Nusxalaş
-        </button>
-        <button
-          type="button"
-          onClick={onSave}
-          className="flex items-center justify-center gap-1 rounded-xl bg-white/10 py-2 text-[10px] transition hover:bg-white/20"
-        >
-          <Save className="size-3.5" /> Saqlaş
-        </button>
-        <button
-          type="button"
-          onClick={onConfirm}
-          className="flex items-center justify-center gap-1 rounded-xl bg-white/10 py-2 text-[10px] transition hover:bg-white/20"
-        >
-          <Check className="size-3.5" /> Tasdiqlaş
         </button>
       </div>
 
       <div className="mb-2 grid grid-cols-2 gap-1.5">
         <button
           type="button"
-          onClick={onUndo}
-          disabled={!canUndo}
-          className="flex items-center justify-center gap-1 rounded-xl bg-white/10 py-2 text-[10px] transition hover:bg-white/20 disabled:opacity-40"
+          onClick={() => {
+            onSave();
+            setSaved(true);
+            window.setTimeout(() => setSaved(false), 1200);
+          }}
+          className="flex items-center justify-center gap-1 rounded-xl bg-white/10 py-2 text-[10px] transition hover:bg-white/20"
         >
+          <Save className="size-3.5" /> {saved ? "Saqlangan" : "Saqlaş"}
+        </button>
+        <button type="button" onClick={onReset} className="flex items-center justify-center gap-1 rounded-xl bg-white/10 py-2 text-[10px] transition hover:bg-white/20">
+          <RotateCcw className="size-3.5" /> Asl holat
+        </button>
+      </div>
+
+      <div className="mb-2 grid grid-cols-2 gap-1.5">
+        <button type="button" onClick={onUndo} disabled={!canUndo} className="flex items-center justify-center gap-1 rounded-xl bg-white/10 py-2 text-[10px] transition hover:bg-white/20 disabled:opacity-40">
           <Undo2 className="size-3.5" /> Orqaga
         </button>
-        <button
-          type="button"
-          onClick={onRedo}
-          disabled={!canRedo}
-          className="flex items-center justify-center gap-1 rounded-xl bg-white/10 py-2 text-[10px] transition hover:bg-white/20 disabled:opacity-40"
-        >
+        <button type="button" onClick={onRedo} disabled={!canRedo} className="flex items-center justify-center gap-1 rounded-xl bg-white/10 py-2 text-[10px] transition hover:bg-white/20 disabled:opacity-40">
           <Redo2 className="size-3.5" /> Oldinga
         </button>
       </div>
 
       <div className="space-y-2">
-        <Slider
-          label="Şaffoflik"
-          value={style.opacity}
-          min={0.02}
-          max={0.3}
-          step={0.01}
-          onChange={(value) => setStyle("opacity", value)}
-        />
-        <Slider
-          label="Burçak"
-          value={selected ? style.radius : WINDOW_RADIUS}
-          min={6}
-          max={40}
-          step={1}
-          disabled={!selected}
-          onChange={(value) => setStyle("radius", value)}
-        />
-        <Slider
-          label="Kenglik"
-          value={style.w}
-          min={80}
-          max={maxW}
-          step={2}
-          onChange={(value) => setStyle("w", value)}
-        />
-        <Slider
-          label="Balandlik"
-          value={style.h}
-          min={60}
-          max={maxH}
-          step={2}
-          onChange={(value) => setStyle("h", value)}
-        />
+        <Slider label="Şaffoflik" value={style.opacity} min={0.02} max={0.3} step={0.01} onChange={(value) => setStyle("opacity", value)} />
+        <Slider label="Burçak" value={selected ? style.radius : WINDOW_RADIUS} min={6} max={40} step={1} disabled={!selected} onChange={(value) => setStyle("radius", value)} />
+        <Slider label="Kenglik" value={style.w} min={80} max={maxW} step={2} onChange={(value) => setStyle("w", value)} />
+        <Slider label="Balandlik" value={style.h} min={60} max={maxH} step={2} onChange={(value) => setStyle("h", value)} />
       </div>
-
-      <p className="mt-2 text-[9px] text-white/40">
-        Ikki marta bosiş — içiga oyna qöşiş/tahrirlaş. Böş joyga bosiş — çiqiş.
-      </p>
-        </>
-      )}
     </div>
   );
 }

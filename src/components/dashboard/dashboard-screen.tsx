@@ -17,7 +17,6 @@ import {
   DEFAULT_STYLE,
   WINDOW_MARGIN,
   WINDOW_RADIUS,
-  collides,
   freeSpot,
   fromPxRect,
   toPxRect,
@@ -26,8 +25,6 @@ import {
   loadSectionMap,
   saveSectionMap,
   SAVED_KEY,
-  CONFIRMED_KEY,
-  MODE_KEY,
   type EditWindow,
   type WindowsBySection,
 } from "@/lib/editor-layout";
@@ -51,20 +48,14 @@ export function DashboardScreen() {
   const [targetSection, setTargetSection] = useState<string | null>(null);
   const switchTimer = useRef<number | null>(null);
 
-  const [editorVisible, setEditorVisible] = useState(false);
-  const [mode, setMode] = useState<"edit" | "view">("edit");
+  const [localServer, setLocalServer] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [savedBySection, setSavedBySection] = useState<WindowsBySection>({});
-  const [confirmedBySection, setConfirmedBySection] =
-    useState<WindowsBySection>({});
   const [windowsBySection, setWindowsBySection] = useState<WindowsBySection>({});
-  const activeWindows =
-    mode === "view"
-      ? confirmedBySection[section] ?? []
-      : windowsBySection[section] ?? [];
-  const windows = activeWindows;
-  const savedIds = new Set(
-    (savedBySection[section] ?? []).map((item) => item.id),
-  );
+  const windows = windowsBySection[section] ?? [];
+  const lastCommit = useRef<{ key: string; at: number } | null>(null);
+  const historyRef = useRef<Record<string, EditWindow[][]>>({});
+  const historyIndexRef = useRef<Record<string, number>>({});
   const [historyMap, setHistoryMap] = useState<
     Record<string, EditWindow[][]>
   >({});
@@ -110,21 +101,23 @@ export function DashboardScreen() {
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
-      setEditorVisible(
+      setLocalServer(
         window.location.hostname === "localhost" ||
           window.location.hostname === "127.0.0.1",
       );
       const saved = loadWindowsBySection();
-      if (section === "Tushum tahlili" && !(section in saved)) {
+      if (
+        section === "Tushum tahlili" &&
+        (!saved[section] || saved[section].length === 0)
+      ) {
         saved[section] = revenueDefaultWindows();
       }
       setWindowsBySection(saved);
       setSavedBySection(loadSectionMap(SAVED_KEY));
-      setConfirmedBySection(loadSectionMap(CONFIRMED_KEY));
-      setMode(
-        window.localStorage.getItem(MODE_KEY) === "view" ? "view" : "edit",
-      );
-      setHistoryMap({ [section]: [saved[section] ?? []] });
+      const initial = { [section]: [saved[section] ?? []] };
+      historyRef.current = initial;
+      historyIndexRef.current = { [section]: 0 };
+      setHistoryMap(initial);
       setHistoryIndexMap({ [section]: 0 });
     });
 
@@ -158,7 +151,7 @@ export function DashboardScreen() {
     }
     setSelectedId(null);
     setParentId(null);
-    const count = activeWindows.filter((item) => !item.parentId).length;
+    const count = windows.filter((item) => !item.parentId).length;
     if (count === 0 || next === section) {
       setSection(next);
       setTargetSection(null);
@@ -182,26 +175,39 @@ export function DashboardScreen() {
       .filter((item) => !item.parentId)
       .reduce((max, item) => Math.max(max, item.y + item.h), panelSize.h);
 
-  const commit = (next: EditWindow[]) => {
+  const commit = (next: EditWindow[], key?: string) => {
     const map = { ...windowsBySection, [section]: next };
     setWindowsBySection(map);
     saveWindowsBySection(map);
-    const current = historyMap[section] ?? [windows];
-    const index = historyIndexMap[section] ?? 0;
-    setHistoryMap({
-      ...historyMap,
-      [section]: [...current.slice(0, index + 1), next],
-    });
-    setHistoryIndexMap({ ...historyIndexMap, [section]: index + 1 });
-  };
-
-  const changeMode = (next: "edit" | "view") => {
-    setMode(next);
-    try {
-      window.localStorage.setItem(MODE_KEY, next);
-    } catch {
-      // Storage can be unavailable.
+    const current = historyRef.current[section] ?? [windows];
+    const index = historyIndexRef.current[section] ?? 0;
+    const now = Date.now();
+    const coalesce =
+      key &&
+      lastCommit.current &&
+      lastCommit.current.key === `${section}:${key}` &&
+      now - lastCommit.current.at < 1200 &&
+      index > 0;
+    const nextHistory = coalesce
+      ? (() => {
+          const replaced = [...current];
+          replaced[index] = next;
+          return { ...historyRef.current, [section]: replaced };
+        })()
+      : {
+          ...historyRef.current,
+          [section]: [...current.slice(0, index + 1), next],
+        };
+    if (!coalesce) {
+      historyIndexRef.current = {
+        ...historyIndexRef.current,
+        [section]: index + 1,
+      };
+      setHistoryIndexMap(historyIndexRef.current);
     }
+    historyRef.current = nextHistory;
+    setHistoryMap(nextHistory);
+    lastCommit.current = key ? { key: `${section}:${key}`, at: now } : null;
   };
 
   const handleSave = () => {
@@ -213,42 +219,25 @@ export function DashboardScreen() {
     saveSectionMap(SAVED_KEY, map);
   };
 
-  const handleConfirm = () => {
-    const saved = savedBySection[section] ?? [];
-    const confirmedMap = {
-      ...confirmedBySection,
-      [section]: saved.map((item) => ({ ...item })),
-    };
-    setConfirmedBySection(confirmedMap);
-    saveSectionMap(CONFIRMED_KEY, confirmedMap);
-    const draft = { ...windowsBySection, [section]: [] };
-    setWindowsBySection(draft);
-    saveWindowsBySection(draft);
+  const handleReset = () => {
+    const original =
+      section === "Tushum tahlili" ? revenueDefaultWindows() : [];
+    const map = { ...windowsBySection, [section]: original };
+    setWindowsBySection(map);
+    saveWindowsBySection(map);
+    historyRef.current = { ...historyRef.current, [section]: [original] };
+    historyIndexRef.current = { ...historyIndexRef.current, [section]: 0 };
+    setHistoryMap(historyRef.current);
+    setHistoryIndexMap(historyIndexRef.current);
+    lastCommit.current = null;
     setSelectedId(null);
     setParentId(null);
-    changeMode("view");
-  };
-
-  const handleEdit = () => {
-    const confirmed = confirmedBySection[section] ?? [];
-    const draft = {
-      ...windowsBySection,
-      [section]: confirmed.map((item) => ({ ...item })),
-    };
-    setWindowsBySection(draft);
-    saveWindowsBySection(draft);
-    const savedMap = {
-      ...savedBySection,
-      [section]: confirmed.map((item) => ({ ...item })),
-    };
-    setSavedBySection(savedMap);
-    saveSectionMap(SAVED_KEY, savedMap);
-    setHistoryMap({ ...historyMap, [section]: [draft[section]] });
-    setHistoryIndexMap({ ...historyIndexMap, [section]: 0 });
-    changeMode("edit");
   };
 
   const duplicateWindow = () => {
+    if (!editing) {
+      return;
+    }
     const source = windows.find((item) => item.id === selectedId);
     if (!source) {
       return;
@@ -266,11 +255,15 @@ export function DashboardScreen() {
   };
 
   const undo = () => {
-    if (historyIndex === 0) {
+    const index = historyIndexRef.current[section] ?? 0;
+    if (index === 0) {
       return;
     }
-    const next = history[historyIndex - 1];
-    setHistoryIndexMap({ ...historyIndexMap, [section]: historyIndex - 1 });
+    const next = (historyRef.current[section] ?? [windows])[index - 1];
+    const indices = { ...historyIndexRef.current, [section]: index - 1 };
+    historyIndexRef.current = indices;
+    lastCommit.current = null;
+    setHistoryIndexMap(indices);
     setWindowsBySection({ ...windowsBySection, [section]: next });
     saveWindowsBySection({ ...windowsBySection, [section]: next });
     setSelectedId(null);
@@ -278,11 +271,16 @@ export function DashboardScreen() {
   };
 
   const redo = () => {
-    if (historyIndex >= history.length - 1) {
+    const list = historyRef.current[section] ?? [windows];
+    const index = historyIndexRef.current[section] ?? 0;
+    if (index >= list.length - 1) {
       return;
     }
-    const next = history[historyIndex + 1];
-    setHistoryIndexMap({ ...historyIndexMap, [section]: historyIndex + 1 });
+    const next = list[index + 1];
+    const indices = { ...historyIndexRef.current, [section]: index + 1 };
+    historyIndexRef.current = indices;
+    lastCommit.current = null;
+    setHistoryIndexMap(indices);
     setWindowsBySection({ ...windowsBySection, [section]: next });
     saveWindowsBySection({ ...windowsBySection, [section]: next });
     setSelectedId(null);
@@ -324,58 +322,82 @@ export function DashboardScreen() {
     });
   };
 
-  // Keep windows from stacking: a moved/resized window pushes its siblings
-  // into the nearest free place instead of being blocked.
-  const resolveCollisions = (list: EditWindow[], changedId: string) => {
-    const result = list.map((item) => ({ ...item }));
-    const changed = result.find((item) => item.id === changedId);
-    if (!changed) {
-      return result;
-    }
+  // Turgan oynalar hech qachon siljimaydi: harakatlanayotgan yoki
+  // o'lchami o'zgarayotgan oyna qo'shni oynaning chegarasida to'xtaydi.
+  const neighbours = (list: EditWindow[], item: EditWindow) =>
+    list.filter(
+      (other) => other.id !== item.id && other.parentId === item.parentId,
+    );
 
-    const parentPx = changed.parentId
-      ? result.find((item) => item.id === changed.parentId)
-      : null;
-    const bounds = parentPx ? { w: parentPx.w, h: parentPx.h } : panelSize;
-    const extent = topExtent(result);
-
-    result
-      .filter(
-        (item) =>
-          item.parentId === changed.parentId &&
-          item.id !== changedId &&
-          !savedIds.has(item.id),
-      )
-      .forEach((other) => {
-        if (!collides(changed, other)) {
-          return;
+  const stopBefore = (
+    list: EditWindow[],
+    item: EditWindow,
+    original: EditWindow,
+    desiredX: number,
+    desiredY: number,
+  ) => {
+    const others = neighbours(list, item);
+    const row = others.filter(
+      (o) => o.y < original.y + item.h && o.y + o.h > original.y,
+    );
+    const dx = desiredX - original.x;
+    const dy = desiredY - original.y;
+    if (Math.abs(dx) >= Math.abs(dy)) {
+      if (dx > 0) {
+        const blockers = row.filter((o) => o.x + o.w > original.x + item.w - 1);
+        if (blockers.length) {
+          desiredX = Math.min(desiredX, ...blockers.map((o) => o.x - item.w));
         }
-        const spot = freeSpot(
-          result.filter((entry) => entry.id !== other.id),
-          other.parentId,
-          other.w,
-          other.h,
-          bounds.w,
-          parentPx ? bounds.h : extent + other.h + 24,
+      } else if (dx < 0) {
+        const blockers = row.filter((o) => o.x < original.x + 1);
+        if (blockers.length) {
+          desiredX = Math.max(desiredX, ...blockers.map((o) => o.x + o.w));
+        }
+      }
+    } else {
+      const col = others.filter(
+        (o) => o.x < original.x + item.w && o.x + o.w > original.x,
+      );
+      if (dy > 0) {
+        const blockers = col.filter((o) => o.y + o.h > original.y + item.h - 1);
+        if (blockers.length) {
+          desiredY = Math.min(desiredY, ...blockers.map((o) => o.y - item.h));
+        }
+      } else if (dy < 0) {
+        const blockers = col.filter((o) => o.y < original.y + 1);
+        if (blockers.length) {
+          desiredY = Math.max(desiredY, ...blockers.map((o) => o.y + o.h));
+        }
+      }
+    }
+    return { x: desiredX, y: desiredY };
+  };
+
+  const limitSize = (
+    list: EditWindow[],
+    item: EditWindow,
+    dimension: "w" | "h",
+    value: number,
+  ) => {
+    const blockers = neighbours(list, item).filter((o) => {
+      if (dimension === "w") {
+        return (
+          o.x > item.x &&
+          o.y < item.y + item.h &&
+          o.y + o.h > item.y
         );
-        other.x = spot.x;
-        other.y = spot.y;
-      });
-
-    result
-      .filter((item) => item.parentId === changedId && !savedIds.has(item.id))
-      .forEach((child) => {
-        child.w = Math.min(child.w, changed.w - 16);
-        child.h = Math.min(child.h, changed.h - 16);
-        child.x = Math.max(8, Math.min(changed.w - child.w - 8, child.x));
-        child.y = Math.max(8, Math.min(changed.h - child.h - 8, child.y));
-      });
-
-    return result;
+      }
+      return o.y > item.y && o.x < item.x + item.w && o.x + o.w > item.x;
+    });
+    if (!blockers.length) return value;
+    return Math.max(
+      40,
+      Math.min(value, ...blockers.map((o) => (dimension === "w" ? o.x - item.x : o.y - item.y))),
+    );
   };
 
   const moveWindow = (id: string, x: number, y: number) => {
-    if (mode === "view") {
+    if (!editing) {
       return;
     }
     const pxList = toPxList();
@@ -396,26 +418,33 @@ export function DashboardScreen() {
         y: Math.max(min, Math.min(Math.max(min, bounds.h - item.h - min), y)),
       };
     });
-    const next = fromPxList(resolveCollisions(mapped, id));
+    const original = pxList.find((item) => item.id === id);
+    const target = mapped.find((item) => item.id === id);
+    if (original && target) {
+      const stopped = stopBefore(mapped, target, original, target.x, target.y);
+      target.x = stopped.x;
+      target.y = stopped.y;
+    }
+    const next = fromPxList(mapped);
     if (JSON.stringify(next) !== JSON.stringify(windows)) {
-      commit(next);
+      commit(next, `move:${id}`);
     }
   };
 
   const simpleStyle = (id: string, key: "opacity" | "radius", value: number) => {
-    if (mode === "view") {
+    if (!editing) {
       return;
     }
     const next = windows.map((item) =>
       item.id === id ? { ...item, [key]: value } : item,
     );
     if (JSON.stringify(next) !== JSON.stringify(windows)) {
-      commit(next);
+      commit(next, `style:${id}:${key}`);
     }
   };
 
   const styleWindow = (id: string, key: StyleKey, value: number) => {
-    if (mode === "view") {
+    if (!editing) {
       return;
     }
     const pxList = toPxList();
@@ -443,14 +472,18 @@ export function DashboardScreen() {
         : Math.max(min, candidate.y);
       return candidate;
     });
-    const next = fromPxList(resolveCollisions(mapped, id));
+    const sized = mapped.find((item) => item.id === id);
+    if (sized && (key === "w" || key === "h")) {
+      sized[key] = limitSize(mapped, sized, key, sized[key]);
+    }
+    const next = fromPxList(mapped);
     if (JSON.stringify(next) !== JSON.stringify(windows)) {
-      commit(next);
+      commit(next, `style:${id}:${key}`);
     }
   };
 
   const addWindow = () => {
-    if (mode === "view") {
+    if (!editing) {
       return;
     }
     const target = parentId;
@@ -493,7 +526,7 @@ export function DashboardScreen() {
   };
 
   const removeWindow = () => {
-    if (mode === "view" || !selectedId) {
+    if (!editing || !selectedId) {
       return;
     }
     const ids = new Set([selectedId]);
@@ -539,8 +572,8 @@ export function DashboardScreen() {
       setSelectedId(null);
     },
     onPanelSize: setPanelSize,
-    showTitles: editorVisible,
-    readOnly: mode === "view" || !editorVisible,
+    showTitles: localServer,
+    readOnly: !editing,
     motion,
   };
 
@@ -582,34 +615,26 @@ export function DashboardScreen() {
         }}
       />
 
-      {editorVisible && (
-        <LayoutEditor
-          windows={windows}
-          selectedId={selectedId}
-          parentId={parentId}
-          panelSize={panelSize}
-          mode={mode}
-          defaults={defaults}
-          onDefaults={setDefaults}
-          canUndo={historyIndex > 0}
-          canRedo={historyIndex < history.length - 1}
-          onAdd={addWindow}
-          onDuplicate={duplicateWindow}
-          onSave={handleSave}
-          onConfirm={handleConfirm}
-          onEdit={handleEdit}
-          onRemove={removeWindow}
-          onClear={() => {
-            commit([]);
-            setSelectedId(null);
-            setParentId(null);
-          }}
-          onStyle={styleWindow}
-          onSimpleStyle={simpleStyle}
-          onUndo={undo}
-          onRedo={redo}
-        />
-      )}
+      <LayoutEditor
+        windows={windows}
+        selectedId={selectedId}
+        parentId={parentId}
+        panelSize={panelSize}
+        onEditingChange={setEditing}
+        defaults={defaults}
+        onDefaults={setDefaults}
+        canUndo={historyIndex > 0}
+        canRedo={historyIndex < history.length - 1}
+        onAdd={addWindow}
+        onDuplicate={duplicateWindow}
+        onSave={handleSave}
+        onReset={handleReset}
+        onRemove={removeWindow}
+        onStyle={styleWindow}
+        onSimpleStyle={simpleStyle}
+        onUndo={undo}
+        onRedo={redo}
+      />
     </RevenueProvider>
   );
 }
