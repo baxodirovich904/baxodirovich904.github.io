@@ -110,14 +110,6 @@ function WindowItem({
 
   const pointerDown = (event: PointerEvent<HTMLDivElement>) => {
     stop(event);
-    // Ichidagi tugma/input ustida sudrash boshlanmaydi — ular bosilishi kerak.
-    if (
-      (event.target as HTMLElement).closest(
-        "button,input,select,a,textarea,[data-no-drag]",
-      )
-    ) {
-      return;
-    }
     const rect = layerRef.current?.getBoundingClientRect();
     if (!rect) {
       return;
@@ -202,7 +194,9 @@ function WindowItem({
         </span>
       )}
       {item.widget && (
-        <div className="h-full w-full">
+        <div
+          className={`h-full w-full ${readOnly ? "" : "pointer-events-none select-none"}`}
+        >
           <RevenueWidget widget={item.widget as RevenueWidgetId} />
         </div>
       )}
