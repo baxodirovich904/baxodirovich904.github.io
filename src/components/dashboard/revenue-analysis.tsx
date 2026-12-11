@@ -8,7 +8,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Download } from "lucide-react";
+import { createPortal } from "react-dom";
+import { Download, HelpCircle } from "lucide-react";
 import { WINDOW_RADIUS, type EditWindow } from "@/lib/editor-layout";
 import { cn } from "@/lib/cn";
 
@@ -302,59 +303,48 @@ function TableWidget() {
 }
 
 function ConnectWidget() {
-  const { token, setToken } = useRevenue();
+  const { token, setToken, help, setHelp } = useRevenue();
   const [value, setValue] = useState(token);
-  const [message, setMessage] = useState("");
-
-  const connect = async () => {
-    // Boshqa domenning localStorage/cookie sini o'qib bo'lmaydi: ATTO ni
-    // ochib, foydalanuvchi nusxalagan tokenni clipboard'dan olamiz.
-    if (!token) {
-      window.open("https://dashboard.atto.uz/login", "_blank", "noopener");
-    }
-    try {
-      const copied = (await navigator.clipboard.readText()).trim();
-      if (copied && copied.length > 20 && !copied.includes(" ")) {
-        setValue(copied);
-        setToken(copied);
-        setMessage("Ulangan");
-        return;
-      }
-    } catch {
-      // Clipboard denied — foydalanuvchi qo'lda kiritsin.
-    }
-    if (value.trim()) {
-      setToken(value.trim());
-      setMessage("Ulangan");
-      return;
-    }
-    setMessage("ATTO dan tokenni nusxalab, qayta bosing");
-  };
-
   return (
-    <div className="flex h-full flex-col justify-center gap-0.5 px-2">
-      <div className="flex items-center gap-1.5">
-        <input
-          data-no-drag="1"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          placeholder={token ? "Ulangan" : "token"}
-          className="min-w-0 flex-1 bg-transparent text-[9px] text-white outline-none placeholder:text-white/40"
-        />
-        <button
-          data-no-drag="1"
-          type="button"
-          onClick={() => void connect()}
-          className="shrink-0 rounded-md bg-white/15 px-1.5 py-0.5 text-[9px]"
-        >
-          OK
-        </button>
-      </div>
-      {message && (
-        <span className="truncate text-[8px] leading-none text-white/50">
-          {message}
-        </span>
-      )}
+    <div className="relative flex h-full items-center gap-1.5 px-2">
+      <button
+        data-no-drag="1"
+        type="button"
+        title="Token qanday olinadi"
+        onClick={() => setHelp(!help)}
+        className="grid size-4 shrink-0 place-items-center rounded-full bg-white/15 text-[9px] font-bold"
+      >
+        <HelpCircle className="size-3" />
+      </button>
+      <input
+        data-no-drag="1"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        placeholder={token ? "Ulangan" : "token"}
+        className="min-w-0 flex-1 bg-transparent text-[9px] text-white outline-none placeholder:text-white/40"
+      />
+      <button
+        data-no-drag="1"
+        type="button"
+        onClick={() => setToken(value.trim())}
+        className="shrink-0 rounded-md bg-white/15 px-1.5 py-0.5 text-[9px]"
+      >
+        OK
+      </button>
+      {help &&
+        createPortal(
+          <div
+            className="fixed left-4 top-16 z-[200] w-60 rounded-xl border border-white/15 bg-[#0b1018] p-3 text-[10px] leading-relaxed text-white/85 shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <p className="mb-1 font-semibold text-white">Token qanday olinadi?</p>
+            1. <b>dashboard.atto.uz</b> ga kiring (login + captcha).<br />
+            2. Sahifada <b>F12</b> → <b>Application</b> → <b>Local Storage</b> → sayt domeni.<br />
+            3. <b>token</b> qiymatini nusxalang.<br />
+            4. Uni shu oynaga kiriting va <b>OK</b> bosing.
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
