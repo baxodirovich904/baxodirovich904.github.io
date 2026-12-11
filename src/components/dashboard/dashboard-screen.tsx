@@ -40,7 +40,13 @@ type StyleKey = "w" | "h" | "opacity" | "radius";
 export function DashboardScreen() {
   const router = useRouter();
   const [session, setSession] = useState<Session | null>(null);
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return window.localStorage.getItem("bm-sidebar-collapsed") === "1";
+    } catch {
+      return false;
+    }
+  });
   const [section, setSection] = useState(() => {
     try {
       return window.localStorage.getItem("bm-section") ?? "Bosh sahifa";
@@ -150,10 +156,11 @@ export function DashboardScreen() {
   useEffect(() => {
     try {
       window.localStorage.setItem("bm-section", section);
+      window.localStorage.setItem("bm-sidebar-collapsed", collapsed ? "1" : "0");
     } catch {
       // Storage can be unavailable.
     }
-  }, [section]);
+  }, [section, collapsed]);
 
   useEffect(() => {
     if (motion !== "stagger") {

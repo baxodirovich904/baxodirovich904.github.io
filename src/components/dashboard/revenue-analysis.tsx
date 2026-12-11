@@ -56,6 +56,8 @@ const parseDate = (text: string) => {
   return m ? new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1])) : new Date();
 };
 const fmt = (n: number) => new Intl.NumberFormat("uz-UZ").format(n);
+const normalizeToken = (value: string) =>
+  value.trim().replace(/^['"ʼ;\s]+|['"ʼ;\s]+$/g, "");
 
 function pairFrom(value: unknown): Pair {
   const o = value as { paidCount?: number; paidSum?: number; count?: number; sum?: number } | null;
@@ -105,6 +107,7 @@ type RevenueState = {
   setHelp: (value: boolean) => void;
   loading: boolean;
   demo: boolean;
+  error: string;
   apply: () => void;
   quick: (kind: "Bugun" | "Kecha") => void;
   exportCsv: (rows: Row[]) => void;
@@ -123,7 +126,7 @@ export function useRevenue() {
 export function RevenueProvider({ children }: { children: ReactNode }) {
   const [token, setTokenState] = useState(() => {
     try {
-      return window.localStorage.getItem(TOKEN_KEY) ?? "";
+      return normalizeToken(window.localStorage.getItem(TOKEN_KEY) ?? "");
     } catch {
       return "";
     }
@@ -135,11 +138,13 @@ export function RevenueProvider({ children }: { children: ReactNode }) {
   const [help, setHelp] = useState(false);
   const [loading, setLoading] = useState(false);
   const [demo, setDemo] = useState(true);
+  const [error, setError] = useState("");
 
   const setToken = useCallback((value: string) => {
-    setTokenState(value);
+    const clean = normalizeToken(value);
+    setTokenState(clean);
     try {
-      window.localStorage.setItem(TOKEN_KEY, value);
+      window.localStorage.setItem(TOKEN_KEY, clean);
     } catch {
       // storage unavailable
     }
@@ -147,10 +152,12 @@ export function RevenueProvider({ children }: { children: ReactNode }) {
 
   const apply = useCallback(() => {
     if (!token) {
+      setError("Token kiritilmagan. ATTO bog‘lash oynasiga tokenni kiriting.");
       setRows(demoRows);
       setDemo(true);
       return;
     }
+    setError("");
     const start = parseDate(from);
     const end = parseDate(to);
     const q = `from=${apiDate(start)}&to=${apiDate(end, true)}&cityIds[]=${city}`;
@@ -177,6 +184,7 @@ export function RevenueProvider({ children }: { children: ReactNode }) {
         setDemo(false);
       })
       .catch(() => {
+        setError("ATTO ma’lumotlari olinmadi — token noto‘g‘ri yoki eskirgan.");
         setRows(demoRows);
         setDemo(true);
       })
@@ -202,8 +210,8 @@ export function RevenueProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<RevenueState>(
-    () => ({ from, setFrom, to, setTo, city, rows, token, setToken, help, setHelp, loading, demo, apply, quick, exportCsv }),
-    [from, to, city, rows, token, setToken, help, loading, demo, apply, quick, exportCsv],
+    () => ({ from, setFrom, to, setTo, city, rows, token, setToken, help, setHelp, loading, demo, error, apply, quick, exportCsv }),
+    [from, to, city, rows, token, setToken, help, loading, demo, error, apply, quick, exportCsv],
   );
 
   return <RevenueContext.Provider value={value}>{children}</RevenueContext.Provider>;
@@ -215,14 +223,14 @@ export function revenueDefaultWindows(): EditWindow[] {
   const raw: Array<
     [RevenueWidgetId, string, number, number, number, number, number, number]
   > = [
-    ["dateFrom", "Dan", 0, 0, 150, 0.06046511627906977, 1426, 40],
-    ["dateTo", "Gacha", 158, 0, 150, 0.06046511627906977, 1268, 40],
-    ["today", "Bugun", 496, 0, 58, 0.06046511627906977, 1022, 28],
-    ["yesterday", "Kecha", 425, 0, 60, 0.06046511627906977, 1091, 28],
-    ["region", "Viloyat", 1023, 0, 152, 0.06046511627906977, 401, 28],
-    ["apply", "Qo‘llash", 318, 0, 95, 0.06046511627906977, 1163, 28],
-    ["connect", "ATTO bog‘lash", 1186, 0, 381, 0.06046511627906977, 9, 40],
-    ["table", "Tushum jadvali", 0, 0.07435344827586207, 1568, 0.33189655172413796, 8, 28],
+    ["dateFrom", "Dan", 0, 0, 150, 0.06046511627906977, 1658, 40],
+    ["dateTo", "Gacha", 158, 0, 150, 0.06046511627906977, 1500, 40],
+    ["today", "Bugun", 496, 0, 58, 0.06046511627906977, 1254, 28],
+    ["yesterday", "Kecha", 425, 0, 60, 0.06046511627906977, 1323, 28],
+    ["region", "Viloyat", 1256, 0, 152, 0.06046511627906977, 400, 28],
+    ["apply", "Qo‘llash", 318, 0, 95, 0.06046511627906977, 1395, 28],
+    ["connect", "ATTO bog‘lash", 1420, 0, 380, 0.06046511627906977, 8, 40],
+    ["table", "Tushum jadvali", 0, 0.07435344827586207, 1800, 0.33189655172413796, 8, 28],
   ];
   return raw.map(([widget, title, x, y, w, h, right, radius]) => ({
     id: `rev-${widget}`,
@@ -257,7 +265,7 @@ function DateField({ which }: { which: "from" | "to" }) {
 }
 
 function TableWidget() {
-  const { rows, demo, exportCsv } = useRevenue();
+  const { rows, demo, error, exportCsv } = useRevenue();
   const total = rows.reduce(
     (acc, row) => ({ count: acc.count + row.bus.count, sum: acc.sum + row.bus.sum }),
     { count: 0, sum: 0 },
@@ -275,10 +283,13 @@ function TableWidget() {
           <Download className="size-3" /> Excel
         </button>
         {demo && <span className="text-[8px] text-white/40">Demo</span>}
+        {error && (
+          <span className="truncate text-[9px] text-amber-300/90">{error}</span>
+        )}
       </div>
       <div className="min-h-0 flex-1 overflow-auto">
         <table className="w-full text-left text-[10px]">
-          <thead className="sticky top-0 bg-[#0b1018]/95 text-white/45">
+          <thead className="sticky top-0 bg-white/[0.04] text-white/45">
             <tr>
               <th className="px-2 py-1">To‘lov turi</th>
               <th className="px-2 py-1">Sayohatlar</th>
@@ -307,7 +318,6 @@ function TableWidget() {
 
 function ConnectWidget() {
   const { token, setToken, help, setHelp } = useRevenue();
-  const [value, setValue] = useState(token);
   return (
     <div className="relative flex h-full items-center gap-1.5 px-2">
       <button
@@ -321,19 +331,11 @@ function ConnectWidget() {
       </button>
       <input
         data-no-drag="1"
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        placeholder={token ? "Ulangan" : "token"}
+        value={token}
+        onChange={(e) => setToken(e.target.value)}
+        placeholder="token"
         className="min-w-0 flex-1 bg-transparent text-[9px] text-white outline-none placeholder:text-white/40"
       />
-      <button
-        data-no-drag="1"
-        type="button"
-        onClick={() => setToken(value.trim())}
-        className="shrink-0 rounded-md bg-white/15 px-1.5 py-0.5 text-[9px]"
-      >
-        OK
-      </button>
       {help &&
         createPortal(
           <div
@@ -342,9 +344,9 @@ function ConnectWidget() {
           >
             <p className="mb-1 font-semibold text-white">Token qanday olinadi?</p>
             1. <b>dashboard.atto.uz</b> ga kiring (login + captcha).<br />
-            2. Sahifada <b>F12</b> → <b>Application</b> → <b>Local Storage</b> → sayt domeni.<br />
-            3. <b>token</b> qiymatini nusxalang.<br />
-            4. Uni shu oynaga kiriting va <b>OK</b> bosing.
+            2. <b>F12</b> → <b>Консоль</b> → <b>document.cookie</b> yozing.<br />
+            3. <b>token=...</b> qiymatini nusxalang.<br />
+            4. Uni shu oynaga kiriting va <b>Qo‘llash</b> bosing.
           </div>,
           document.body,
         )}
