@@ -41,7 +41,13 @@ export function DashboardScreen() {
   const router = useRouter();
   const [session, setSession] = useState<Session | null>(null);
   const [collapsed, setCollapsed] = useState(false);
-  const [section, setSection] = useState("Bosh sahifa");
+  const [section, setSection] = useState(() => {
+    try {
+      return window.localStorage.getItem("bm-section") ?? "Bosh sahifa";
+    } catch {
+      return "Bosh sahifa";
+    }
+  });
   const [intro, setIntro] = useState(false);
   // Bo'lim almashganda oynalar animatsiyasi: eski oynalar yo'qoladi ("out"),
   // yangilari ketma-ket paydo bo'ladi ("stagger"), keyin "idle".
@@ -108,17 +114,24 @@ export function DashboardScreen() {
           window.location.hostname === "127.0.0.1",
       );
       const saved = loadWindowsBySection();
+      const isLocal =
+        window.location.hostname === "localhost" ||
+        window.location.hostname === "127.0.0.1";
       if (
         section === "Tushum tahlili" &&
-        (!saved[section] || saved[section].length === 0)
+        (isLocal || !saved[section] || saved[section].length === 0)
       ) {
+        // localhost da live saytning tartibli joylashuvi ishlatiladi.
         saved[section] = revenueDefaultWindows();
       }
       setWindowsBySection(saved);
       setSavedBySection(loadSectionMap(SAVED_KEY));
       const storedDefaults = loadSectionMap(DEFAULT_KEY);
       Object.entries(saved).forEach(([key, list]) => {
-        if (!storedDefaults[key] && list?.length) {
+        if (
+          !storedDefaults[key] ||
+          (isLocal && key === "Tushum tahlili" && list?.length)
+        ) {
           storedDefaults[key] = list.map((item) => ({ ...item }));
         }
       });
@@ -132,6 +145,14 @@ export function DashboardScreen() {
     });
 
     return () => window.cancelAnimationFrame(frame);
+  }, [section]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("bm-section", section);
+    } catch {
+      // Storage can be unavailable.
+    }
   }, [section]);
 
   useEffect(() => {

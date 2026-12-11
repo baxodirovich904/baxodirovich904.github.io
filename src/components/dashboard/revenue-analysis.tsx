@@ -10,7 +10,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { Download, HelpCircle } from "lucide-react";
-import { WINDOW_RADIUS, type EditWindow } from "@/lib/editor-layout";
+import type { EditWindow } from "@/lib/editor-layout";
 import { cn } from "@/lib/cn";
 
 type Pair = { count: number; sum: number };
@@ -211,27 +211,30 @@ export function RevenueProvider({ children }: { children: ReactNode }) {
 
 /** Section defaults: each control is a separate, editable window. */
 export function revenueDefaultWindows(): EditWindow[] {
-  const raw: Array<[RevenueWidgetId, string, number, number, number, number]> = [
-    ["dateFrom", "Dan", 16, 14, 150, 52],
-    ["dateTo", "Gacha", 176, 14, 150, 52],
-    ["today", "Bugun", 336, 14, 80, 52],
-    ["yesterday", "Kecha", 426, 14, 80, 52],
-    ["region", "Viloyat", 516, 14, 140, 52],
-    ["apply", "Qo‘llash", 666, 14, 110, 52],
-    ["connect", "ATTO bog‘lash", 786, 14, 170, 52],
-    ["table", "Tushum jadvali", 16, 86, 1064, 620],
+  // Standart joylashuv live saytda tartiblab qo'yilgan holatdan olingan.
+  const raw: Array<
+    [RevenueWidgetId, string, number, number, number, number, number, number]
+  > = [
+    ["dateFrom", "Dan", 0, 0, 150, 0.06046511627906977, 1426, 40],
+    ["dateTo", "Gacha", 158, 0, 150, 0.06046511627906977, 1268, 40],
+    ["today", "Bugun", 496, 0, 58, 0.06046511627906977, 1022, 28],
+    ["yesterday", "Kecha", 425, 0, 60, 0.06046511627906977, 1091, 28],
+    ["region", "Viloyat", 1023, 0, 152, 0.06046511627906977, 401, 28],
+    ["apply", "Qo‘llash", 318, 0, 95, 0.06046511627906977, 1163, 28],
+    ["connect", "ATTO bog‘lash", 1186, 0, 381, 0.06046511627906977, 9, 40],
+    ["table", "Tushum jadvali", 0, 0.07435344827586207, 1568, 0.33189655172413796, 8, 28],
   ];
-  return raw.map(([widget, title, x, y, w, h]) => ({
+  return raw.map(([widget, title, x, y, w, h, right, radius]) => ({
     id: `rev-${widget}`,
     title,
     x,
-    y: y / 860,
+    y,
     w,
-    h: h / 860,
+    h,
     opacity: 0.09,
-    radius: WINDOW_RADIUS,
+    radius,
     parentId: null,
-    right: 1100 - x - w,
+    right,
     v: 2,
     widget,
     fixedLeft: true,
