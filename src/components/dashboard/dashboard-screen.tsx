@@ -25,6 +25,7 @@ import {
   loadSectionMap,
   saveSectionMap,
   SAVED_KEY,
+  DEFAULT_KEY,
   type EditWindow,
   type WindowsBySection,
 } from "@/lib/editor-layout";
@@ -51,6 +52,7 @@ export function DashboardScreen() {
   const [localServer, setLocalServer] = useState(false);
   const [editing, setEditing] = useState(false);
   const [savedBySection, setSavedBySection] = useState<WindowsBySection>({});
+  const [defaultBySection, setDefaultBySection] = useState<WindowsBySection>({});
   const [windowsBySection, setWindowsBySection] = useState<WindowsBySection>({});
   const windows = windowsBySection[section] ?? [];
   const lastCommit = useRef<{ key: string; at: number } | null>(null);
@@ -114,6 +116,14 @@ export function DashboardScreen() {
       }
       setWindowsBySection(saved);
       setSavedBySection(loadSectionMap(SAVED_KEY));
+      const storedDefaults = loadSectionMap(DEFAULT_KEY);
+      Object.entries(saved).forEach(([key, list]) => {
+        if (!storedDefaults[key] && list?.length) {
+          storedDefaults[key] = list.map((item) => ({ ...item }));
+        }
+      });
+      saveSectionMap(DEFAULT_KEY, storedDefaults);
+      setDefaultBySection(storedDefaults);
       const initial = { [section]: [saved[section] ?? []] };
       historyRef.current = initial;
       historyIndexRef.current = { [section]: 0 };
@@ -211,17 +221,19 @@ export function DashboardScreen() {
   };
 
   const handleSave = () => {
-    const map = {
-      ...savedBySection,
-      [section]: windows.map((item) => ({ ...item })),
-    };
+    const current = windows.map((item) => ({ ...item }));
+    const map = { ...savedBySection, [section]: current };
     setSavedBySection(map);
     saveSectionMap(SAVED_KEY, map);
+    const defaults = { ...defaultBySection, [section]: current };
+    setDefaultBySection(defaults);
+    saveSectionMap(DEFAULT_KEY, defaults);
   };
 
   const handleReset = () => {
     const original =
-      section === "Tushum tahlili" ? revenueDefaultWindows() : [];
+      defaultBySection[section] ??
+      (section === "Tushum tahlili" ? revenueDefaultWindows() : []);
     const map = { ...windowsBySection, [section]: original };
     setWindowsBySection(map);
     saveWindowsBySection(map);

@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import { Download, HelpCircle } from "lucide-react";
 import { WINDOW_RADIUS, type EditWindow } from "@/lib/editor-layout";
 import { cn } from "@/lib/cn";
@@ -330,16 +331,20 @@ function ConnectWidget() {
       >
         OK
       </button>
-      {help && (
-        <div
-          data-no-drag="1"
-          className="absolute right-0 top-full z-50 mt-1 w-56 rounded-xl bg-[#0b1018] p-2 text-[9px] leading-relaxed text-white/80 shadow-xl"
-        >
-          1. dashboard.atto.uz ga kiring.<br />
-          2. F12 → Application → Local Storage → <b>token</b> qiymatini oling.<br />
-          3. Qiymatni shu oynaga kiriting va OK bosing.
-        </div>
-      )}
+      {help &&
+        createPortal(
+          <div
+            className="fixed left-4 top-16 z-[200] w-60 rounded-xl border border-white/15 bg-[#0b1018] p-3 text-[10px] leading-relaxed text-white/85 shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <p className="mb-1 font-semibold text-white">Token qanday olinadi?</p>
+            1. <b>dashboard.atto.uz</b> ga kiring (login + captcha).<br />
+            2. Sahifada <b>F12</b> → <b>Application</b> → <b>Local Storage</b> → sayt domeni.<br />
+            3. <b>token</b> qiymatini nusxalang.<br />
+            4. Uni shu oynaga kiriting va <b>OK</b> bosing.
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

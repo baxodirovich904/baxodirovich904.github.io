@@ -34,6 +34,7 @@ export const DEFAULT_STYLE = {
 
 export type WindowsBySection = Record<string, EditWindow[]>;
 export const SAVED_KEY = "bm-editor-saved";
+export const DEFAULT_KEY = "bm-editor-default";
 export const CONFIRMED_KEY = "bm-editor-confirmed";
 export const MODE_KEY = "bm-editor-mode";
 
