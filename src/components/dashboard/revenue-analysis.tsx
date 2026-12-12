@@ -219,10 +219,18 @@ export function RevenueProvider({ children }: { children: ReactNode }) {
   const [updated, setUpdated] = useState("");
 
   const apply = useCallback(() => {
+    const requestLogin = () => {
+      try {
+        window.dispatchEvent(new Event("bm-atto-open-login"));
+      } catch {
+        // Kengaytma yo'q bo'lsa shunchaki hech narsa bo'lmaydi.
+      }
+    };
     if (!token) {
       setError("Token kiritilmagan.");
       setRows(emptyRows());
       setDemo(true);
+      requestLogin();
       return;
     }
     setError("");
@@ -267,6 +275,7 @@ export function RevenueProvider({ children }: { children: ReactNode }) {
         setError("ATTO maʼlumotlari olinmadi — token noto‘g‘ri yoki eskirgan.");
         setRows(emptyRows());
         setDemo(true);
+        requestLogin();
       })
       .finally(() => setLoading(false));
   }, [token, from, to, city]);
