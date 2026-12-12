@@ -177,7 +177,7 @@ export function useRevenue() {
 }
 
 export function RevenueProvider({ children }: { children: ReactNode }) {
-  const [token] = useState(() => {
+  const [token, setTokenState] = useState(() => {
     try {
       return normalizeToken(window.localStorage.getItem(TOKEN_KEY) ?? "");
     } catch {
@@ -245,6 +245,40 @@ export function RevenueProvider({ children }: { children: ReactNode }) {
       })
       .finally(() => setLoading(false));
   }, [token, from, to, city]);
+
+  // Brauzer kengaytmasi tokenni shu xabar orqali uzatadi.
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) {
+        return;
+      }
+      const data = event.data as {
+        source?: string;
+        type?: string;
+        token?: string;
+      } | null;
+      if (
+        data?.source !== "bm-atto-extension" ||
+        data.type !== "atto-token" ||
+        typeof data.token !== "string"
+      ) {
+        return;
+      }
+      const clean = normalizeToken(data.token);
+      if (!clean) {
+        return;
+      }
+      setTokenState(clean);
+      try {
+        window.localStorage.setItem(TOKEN_KEY, clean);
+      } catch {
+        // storage unavailable
+      }
+    };
+    window.addEventListener("message", onMessage);
+    window.dispatchEvent(new Event("bm-atto-request"));
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
 
   // Token bo'lsa, sayt ochilganda bugungi kun natijalari avtomatik olinadi.
   const autoRan = useRef(false);
