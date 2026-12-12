@@ -166,7 +166,6 @@ type RevenueState = {
   demo: boolean;
   error: string;
   updated: string;
-  refreshKey: number;
   apply: () => void;
   quick: (kind: "Bugun" | "Kecha") => void;
   exportCsv: (rows: Row[]) => void;
@@ -198,7 +197,6 @@ export function RevenueProvider({ children }: { children: ReactNode }) {
   const [demo, setDemo] = useState(true);
   const [error, setError] = useState("");
   const [updated, setUpdated] = useState("");
-  const [refreshKey, setRefreshKey] = useState(0);
 
   const apply = useCallback(() => {
     if (!token) {
@@ -250,10 +248,7 @@ export function RevenueProvider({ children }: { children: ReactNode }) {
         setRows(emptyRows());
         setDemo(true);
       })
-      .finally(() => {
-        setRefreshKey((value) => value + 1);
-        setLoading(false);
-      });
+      .finally(() => setLoading(false));
   }, [token, from, to, city]);
 
   // Brauzer kengaytmasi tokenni shu xabar orqali uzatadi.
@@ -320,8 +315,8 @@ export function RevenueProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<RevenueState>(
-    () => ({ from, setFrom, to, setTo, city, rows, loading, demo, error, updated, refreshKey, apply, quick, exportCsv }),
-    [from, to, city, rows, loading, demo, error, updated, refreshKey, apply, quick, exportCsv],
+    () => ({ from, setFrom, to, setTo, city, rows, loading, demo, error, updated, apply, quick, exportCsv }),
+    [from, to, city, rows, loading, demo, error, updated, apply, quick, exportCsv],
   );
 
   return <RevenueContext.Provider value={value}>{children}</RevenueContext.Provider>;
@@ -437,7 +432,7 @@ function useTotal() {
 }
 
 function ColumnWidget({ part }: { part: "labels" | "counts" | "sums" }) {
-  const { rows, refreshKey } = useRevenue();
+  const { rows, loading } = useRevenue();
   const total = useTotal();
   const head = part === "labels" ? "Tölov turi" : part === "counts" ? "Sayohatlar" : "Summasi";
 
@@ -450,11 +445,12 @@ function ColumnWidget({ part }: { part: "labels" | "counts" | "sums" }) {
   const size: CSSProperties = { fontSize: "clamp(9px, 2.6cqh, 20px)" };
 
   return (
-    <div className="flex h-full flex-col overflow-hidden">
+    <div className="relative flex h-full flex-col overflow-hidden">
       <div
-        key={refreshKey}
-        className="win-enter flex h-full flex-col"
-        style={{ "--i": 0 } as CSSProperties}
+        className={cn(
+          "flex h-full flex-col transition-[filter,opacity] duration-300",
+          loading && "opacity-40 blur-[3px]",
+        )}
       >
         <div
           className={cn(cell, "text-white/40 uppercase tracking-wide")}
@@ -471,6 +467,13 @@ function ColumnWidget({ part }: { part: "labels" | "counts" | "sums" }) {
           {totalOf()}
         </div>
       </div>
+      {loading && (
+        <div className="pointer-events-none absolute inset-0 grid place-items-center">
+          <span className="loading-pulse text-[9px] font-medium uppercase tracking-[0.2em] text-slate-400">
+            <span className="intro-word-shine">Yuklanmoqda...</span>
+          </span>
+        </div>
+      )}
     </div>
   );
 }
