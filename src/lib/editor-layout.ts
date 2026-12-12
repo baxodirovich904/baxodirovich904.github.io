@@ -127,10 +127,11 @@ export function toPxRect(
   if (item.fixedLeft) {
     if (isGluedRight(item)) {
       // Ekranning o'ng qirrasiga yopishgan oyna: o'ng qirra qat'iy turadi.
-      const x = Math.max(
-        0,
-        Math.min(item.x, Math.max(0, bounds.w - Math.max(40, item.w))),
-      );
+      // Panel tor bo'lsa, oyna ekrandan chiqib ketmasligi uchun chapga suriladi.
+      const x =
+        item.x > bounds.w - 40
+          ? Math.max(0, bounds.w - Math.max(40, Math.min(item.w, bounds.w)))
+          : item.x;
       return {
         x,
         y: item.y * bounds.h,

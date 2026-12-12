@@ -174,7 +174,11 @@ function WindowItem({
       }
       className={`editor-window absolute overflow-hidden text-white transition-[background-color,border-radius,box-shadow] duration-200 ${readOnly ? "cursor-default" : "cursor-move"} ${motion === "out" ? "win-exit" : "win-enter"}`}
       style={{
-        left: item.x,
+        left:
+          typeof item.right === "number" &&
+          (!item.fixedLeft || isGluedRight(item))
+            ? px.x
+            : item.x,
         right:
           typeof item.right === "number" &&
           (!item.fixedLeft || isGluedRight(item))
