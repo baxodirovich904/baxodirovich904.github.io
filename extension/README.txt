@@ -16,6 +16,8 @@ FOYDALANISH
   parol va kapchani o'zi kiritadi. Kirgach token olinadi, saytga uzatiladi
   va tab yopiladi.
 - Token kelgach sayt «Qöllaş» ni avtomatik qayta bajaradi.
+- Sessiya avtomatik tugagan bo'lsa (cookie qolgan, lekin API 401 qaytarsa),
+  kengaytma tokenni ishlatmaydi: foydalanuvchi ATTO loginiga o'tkaziladi.
 
 XAVFSIZLIK
 ----------

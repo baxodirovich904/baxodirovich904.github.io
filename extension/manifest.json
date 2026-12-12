@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Bus Management — ATTO ulagich",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "ATTO dashboard tokenini olib Bus Management saytiga uzatadi; kerak bo'lsa ATTO loginini ochadi.",
   "permissions": ["tabs", "storage"],
   "host_permissions": [
