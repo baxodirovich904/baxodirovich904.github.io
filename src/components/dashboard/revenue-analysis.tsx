@@ -451,7 +451,7 @@ function DateField({ which }: { which: "from" | "to" }) {
   const value = which === "from" ? from : to;
   return (
     <div className="flex h-full items-center gap-1.5 px-2">
-      <span className="shrink-0 text-[9px] text-white/50">{which === "from" ? "Dan" : "Gacha"}</span>
+      <span className="shrink-0 text-[11px] text-white/50">{which === "from" ? "Dan" : "Gacha"}</span>
       <input
         data-no-drag="1"
         type="datetime-local"
@@ -461,7 +461,7 @@ function DateField({ which }: { which: "from" | "to" }) {
           if (which === "from") setFrom(next);
           else setTo(next);
         }}
-        className="min-w-0 flex-1 bg-transparent text-[10px] text-white outline-none"
+        className="min-w-0 flex-1 bg-transparent text-xs text-white outline-none"
       />
     </div>
   );
@@ -513,7 +513,7 @@ function ColumnWidget({ part }: { part: "labels" | "counts" | "sums" }) {
       </div>
       {loading && (
         <div className="pointer-events-none absolute inset-0 grid place-items-center">
-          <span className="loading-pulse text-[9px] font-medium uppercase tracking-[0.2em] text-slate-400">
+          <span className="loading-pulse text-[11px] font-medium uppercase tracking-[0.2em] text-slate-400">
             <span className="intro-word-shine">Yuklanmoqda...</span>
           </span>
         </div>
@@ -529,7 +529,7 @@ function ExcelButton() {
       data-no-drag="1"
       type="button"
       onClick={() => exportCsv(rows)}
-      className="flex h-full w-full items-center justify-center gap-1 text-[10px] transition hover:bg-white/15"
+      className="flex h-full w-full items-center justify-center gap-1 text-xs transition hover:bg-white/15"
     >
       <Download className="size-3" /> Excel
     </button>
@@ -542,20 +542,20 @@ function TableWidget() {
   return (
     <div className="flex h-full flex-col p-2">
       <div className="mb-1 flex items-center gap-2">
-        <span className="text-[10px] font-semibold text-white/70">Tölov turlari böyiça sayohatlar</span>
+        <span className="text-xs font-semibold text-white/70">Tölov turlari böyiça sayohatlar</span>
         <button
           data-no-drag="1"
           type="button"
           onClick={() => exportCsv(rows)}
-          className="ml-auto flex items-center gap-1 rounded-lg bg-white/10 px-2 py-1 text-[9px] transition hover:bg-white/20"
+          className="ml-auto flex items-center gap-1 rounded-lg bg-white/10 px-2 py-1 text-[11px] transition hover:bg-white/20"
         >
           <Download className="size-3" /> Excel
         </button>
-        {demo && <span className="text-[8px] text-white/40">Demo</span>}
+        {demo && <span className="text-[10px] text-white/40">Demo</span>}
         {!demo && updated && (
-          <span className="text-[8px] text-emerald-300/80">Jonli · {updated}</span>
+          <span className="text-[10px] text-emerald-300/80">Jonli · {updated}</span>
         )}
-        {error && <span className="truncate text-[9px] text-amber-300/90">{error}</span>}
+        {error && <span className="truncate text-[10px] text-amber-300/90">{error}</span>}
       </div>
       <div className="min-h-0 flex-1 overflow-auto">
         <table className="w-full text-left text-[10px]">
@@ -599,7 +599,7 @@ export function RevenueWidget({ widget }: { widget: RevenueWidgetId }) {
           data-no-drag="1"
           type="button"
           onClick={() => quick("Bugun")}
-          className="h-full w-full text-[10px] transition hover:bg-white/10"
+          className="h-full w-full text-xs transition hover:bg-white/10"
         >
           Bugun
         </button>
@@ -610,14 +610,14 @@ export function RevenueWidget({ widget }: { widget: RevenueWidgetId }) {
           data-no-drag="1"
           type="button"
           onClick={() => quick("Kecha")}
-          className="h-full w-full text-[10px] transition hover:bg-white/10"
+          className="h-full w-full text-xs transition hover:bg-white/10"
         >
           Kecha
         </button>
       );
     case "region":
       return (
-        <div className={cn("flex h-full items-center gap-1 px-2 text-[10px]")}>
+        <div className={cn("flex h-full items-center gap-1 px-2 text-xs")}>
           <span className="text-white/50">Viloyat:</span>
           <span className="truncate text-white">Navoiy</span>
         </div>
@@ -638,11 +638,11 @@ export function RevenueWidget({ widget }: { widget: RevenueWidgetId }) {
           type="button"
           onClick={() => apply(true)}
           title={error || undefined}
-          className="flex h-full w-full items-center justify-center gap-1 text-[10px] font-semibold transition hover:bg-white/15"
+          className="flex h-full w-full items-center justify-center gap-1 text-xs font-semibold transition hover:bg-white/15"
         >
           Qöllaş
           {status && (
-            <span className="truncate text-[8px] font-normal text-white/55">
+            <span className="truncate text-[10px] font-normal text-white/55">
               · {status}
             </span>
           )}

@@ -711,12 +711,13 @@ html[data-theme="night"] .theme-switch[aria-checked="true"] {
 
 /* The dashboard panel already blurs the background once; a second
    backdrop-filter here produced faint vertical seams on the windows. */
-/* Qo'shiladigan oynalar chap menyu (.dashboard-surface) bilan bir xil:
-   blur 40px va tungi rejimda shu fon (0.09 + 0.07 = 0.16). Soya yo'q. */
+/* Fon allaqachon bir marta blur qilingan; oynadagi ikkinchi backdrop-filter
+   qayta chizishda vertikal chiziq hosil qilardi. Shuning uchun oyna o'z
+   izolyatsiyasida, blur esa faqat bir marta (orqa fonda) qoladi. */
 .editor-window {
   isolation: isolate;
-  -webkit-backdrop-filter: blur(40px);
-  backdrop-filter: blur(40px);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   background: rgba(255, 255, 255, var(--editor-opacity, 0.09));
   box-shadow: none;
 }
