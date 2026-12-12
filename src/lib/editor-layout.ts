@@ -119,15 +119,10 @@ export function toPxRect(
 ) {
   if (item.fixedLeft) {
     const x = Math.max(0, Math.min(item.x, Math.max(0, bounds.w - 48)));
-    // Chap menyu yopilganda panel kengayadi: o'ng qirra joyida qolishi
-    // uchun oyna kengligi ham shu farqqa oshadi (asosiy oyna kabi).
-    const openW =
-      typeof window !== "undefined" ? window.innerWidth - 336 : bounds.w;
-    const extra = Math.max(0, bounds.w - openW);
     return {
       x,
       y: item.y * bounds.h,
-      w: Math.max(40, Math.min(item.w + extra, bounds.w - x - 8)),
+      w: Math.max(40, Math.min(item.w, bounds.w - x - 8)),
       h: item.h * bounds.h,
     };
   }
