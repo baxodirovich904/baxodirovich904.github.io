@@ -70,28 +70,49 @@ function pairFrom(value: unknown): Pair {
   };
 }
 
+const rowLabel = (key: string) =>
+  demoRows.find((row) => row.key === key)?.label ?? key;
+
+/** API javoblaridan haqiqiy qiymatlarni oladi (demo bilan aralashtirmaydi). */
 function collectRows(...sources: unknown[]): Row[] {
   const map = new Map<string, Row>();
-  demoRows.forEach((row) => map.set(row.key, { ...row }));
+  const read = (key: string, a: unknown, b?: unknown) => {
+    const row = map.get(key) ?? {
+      key,
+      label: rowLabel(key),
+      bus: { count: 0, sum: 0 },
+      metro: { count: 0, sum: 0 },
+    };
+    const bus = pairFrom(a);
+    const metro = pairFrom(b);
+    map.set(key, {
+      ...row,
+      bus: { count: row.bus.count + bus.count, sum: row.bus.sum + bus.sum },
+      metro: { count: row.metro.count + metro.count, sum: row.metro.sum + metro.sum },
+    });
+  };
   for (const source of sources) {
     const d = ((source as { data?: Record<string, unknown> })?.data ?? source) as
       | Record<string, unknown>
       | null;
     if (!d || typeof d !== "object") continue;
-    const set = (key: string, a: unknown, b?: unknown) => {
-      const row = map.get(key);
-      if (!row) return;
-      const value = pairFrom(a).count || pairFrom(b).count ? pairFrom(a) : pairFrom(b);
-      if (value.count || value.sum) {
-        row.bus = value;
-        row.metro = pairFrom(b);
-      }
-    };
-    if (d.transportCards) set("transport", (d.transportCards as Record<string, unknown>).bus, (d.transportCards as Record<string, unknown>).metro);
-    if (d.bankCards) set("bank", (d.bankCards as Record<string, unknown>).bus, (d.bankCards as Record<string, unknown>).metro);
-    if (d.virtualCards) set("virtual", (d.virtualCards as Record<string, unknown>).bus, (d.virtualCards as Record<string, unknown>).metro);
-    for (const key of ["qr", "aggregator", "cash", "privilege", "tariff"]) {
-      if (d[key]) set(key, (d[key] as Record<string, unknown>).bus, (d[key] as Record<string, unknown>).metro);
+    const bus = d.bus as Record<string, unknown> | undefined;
+    const metro = d.metro as Record<string, unknown> | undefined;
+    if (d.transportCards) {
+      const c = d.transportCards as Record<string, unknown>;
+      read("transport", c.bus, c.metro);
+    }
+    if (d.bankCards) {
+      const c = d.bankCards as Record<string, unknown>;
+      read("bank", c.bus, c.metro);
+    }
+    if (d.virtualCards) {
+      const c = d.virtualCards as Record<string, unknown>;
+      read("virtual", c.bus, c.metro);
+    }
+    // Boshqa manbalar (qr, agregator, naqd, imtiyoz, tarif) {bus, metro} beradi.
+    if (bus || metro) {
+      read((d.key as string) ?? "other", bus, metro);
     }
   }
   return [...map.values()];
@@ -185,7 +206,13 @@ export function RevenueProvider({ children }: { children: ReactNode }) {
       .then((results) => {
         const values = results.map((r) => (r.status === "fulfilled" ? r.value : null));
         if (!values.some(Boolean)) throw new Error("empty");
-        setRows(collectRows(...values));
+        const keys = ["cards", "qr", "aggregator", "cash", "privilege", "tariff"];
+        const tagged = values.map((value, i) => {
+          if (!value) return null;
+          const data = (value as { data?: Record<string, unknown> }).data ?? value;
+          return { data: { ...(data as Record<string, unknown>), key: keys[i] } };
+        });
+        setRows(collectRows(...tagged));
         setDemo(false);
         setUpdated(
           new Date().toLocaleTimeString("uz-UZ", {
