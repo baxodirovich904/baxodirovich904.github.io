@@ -186,7 +186,7 @@ type RevenueState = {
   demo: boolean;
   error: string;
   updated: string;
-  apply: () => void;
+  apply: (checkToken?: boolean) => void;
   quick: (kind: "Bugun" | "Kecha") => void;
   exportCsv: (rows: Row[]) => void;
 };
@@ -219,19 +219,19 @@ export function RevenueProvider({ children }: { children: ReactNode }) {
   const [updated, setUpdated] = useState("");
   const [tokenVersion, setTokenVersion] = useState(0);
 
-  const apply = useCallback(() => {
-    const requestLogin = () => {
+  const apply = useCallback((checkToken = false) => {
+    if (checkToken) {
       try {
+        // Kengaytma ATTO ni tekshirib, yangi token keltirsa qayta ishga tushadi.
         window.dispatchEvent(new Event("bm-atto-open-login"));
       } catch {
         // Kengaytma yo'q bo'lsa shunchaki hech narsa bo'lmaydi.
       }
-    };
+    }
     if (!token) {
       setError("Token kiritilmagan.");
       setRows(emptyRows());
       setDemo(true);
-      requestLogin();
       return;
     }
     setError("");
@@ -276,7 +276,6 @@ export function RevenueProvider({ children }: { children: ReactNode }) {
         setError("ATTO maʼlumotlari olinmadi — token noto‘g‘ri yoki eskirgan.");
         setRows(emptyRows());
         setDemo(true);
-        requestLogin();
       })
       .finally(() => setLoading(false));
   }, [token, from, to, city]);
@@ -637,7 +636,7 @@ export function RevenueWidget({ widget }: { widget: RevenueWidgetId }) {
         <button
           data-no-drag="1"
           type="button"
-          onClick={apply}
+          onClick={() => apply(true)}
           title={error || undefined}
           className="flex h-full w-full items-center justify-center gap-1 text-[10px] font-semibold transition hover:bg-white/15"
         >
