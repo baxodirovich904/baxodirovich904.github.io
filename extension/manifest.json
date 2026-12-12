@@ -5,6 +5,7 @@
   "description": "ATTO dashboard.uz tokenini avtomatik olib, Bus Management saytiga uzatadi.",
   "permissions": ["cookies"],
   "host_permissions": [
+    "https://*.atto.uz/*",
     "https://dashboard.atto.uz/*",
     "https://adminpanel.atto.uz/*",
     "https://baxodirovich904.github.io/*",

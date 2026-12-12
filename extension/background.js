@@ -4,6 +4,10 @@ chrome.runtime.onMessage.addListener((message, _sender, respond) => {
     return false;
   }
   chrome.cookies.get({ url: "https://dashboard.atto.uz/", name: "token" }, (cookie) => {
+    if (chrome.runtime.lastError) {
+      respond({ ok: false, token: null });
+      return;
+    }
     respond({
       ok: Boolean(cookie && cookie.value),
       token: cookie && cookie.value ? cookie.value : null,
