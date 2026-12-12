@@ -72,11 +72,16 @@ function rowLabelInit(key: string) {
 const pad = (n: number) => String(n).padStart(2, "0");
 const dateValue = (d: Date) => `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
 const timeValue = (d: Date, end = false) => `${dateValue(d)} ${end ? "23:59" : "00:00"}`;
-const apiDate = (d: Date, end = false) =>
-  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${end ? "23:59:59" : "00:00:00"}`;
+const apiDate = (d: Date) =>
+  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:00`;
 const parseDate = (text: string) => {
   const m = text.match(/(\d{2})\.(\d{2})\.(\d{4})/);
-  return m ? new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1])) : new Date();
+  const d = m ? new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1])) : new Date();
+  const time = text.match(/(\d{2}):(\d{2})/);
+  if (time) {
+    d.setHours(Number(time[1]), Number(time[2]), 0, 0);
+  }
+  return d;
 };
 /** "12.12.2026 09:30" <-> datetime-local ("2026-12-12T09:30"). */
 const toInputValue = (text: string) => {
@@ -161,6 +166,7 @@ type RevenueState = {
   demo: boolean;
   error: string;
   updated: string;
+  refreshKey: number;
   apply: () => void;
   quick: (kind: "Bugun" | "Kecha") => void;
   exportCsv: (rows: Row[]) => void;
@@ -192,6 +198,7 @@ export function RevenueProvider({ children }: { children: ReactNode }) {
   const [demo, setDemo] = useState(true);
   const [error, setError] = useState("");
   const [updated, setUpdated] = useState("");
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const apply = useCallback(() => {
     if (!token) {
@@ -203,7 +210,7 @@ export function RevenueProvider({ children }: { children: ReactNode }) {
     setError("");
     const start = parseDate(from);
     const end = parseDate(to);
-    const q = `from=${apiDate(start)}&to=${apiDate(end, true)}&cityIds[]=${city}`;
+    const q = `from=${apiDate(start)}&to=${apiDate(end)}&cityIds[]=${city}`;
     const get = async (url: string) => {
       const response = await fetch(url, {
         headers: { token, language: "uz", Accept: "application/json" },
@@ -243,7 +250,10 @@ export function RevenueProvider({ children }: { children: ReactNode }) {
         setRows(emptyRows());
         setDemo(true);
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        setRefreshKey((value) => value + 1);
+        setLoading(false);
+      });
   }, [token, from, to, city]);
 
   // Brauzer kengaytmasi tokenni shu xabar orqali uzatadi.
@@ -310,8 +320,8 @@ export function RevenueProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<RevenueState>(
-    () => ({ from, setFrom, to, setTo, city, rows, loading, demo, error, updated, apply, quick, exportCsv }),
-    [from, to, city, rows, loading, demo, error, updated, apply, quick, exportCsv],
+    () => ({ from, setFrom, to, setTo, city, rows, loading, demo, error, updated, refreshKey, apply, quick, exportCsv }),
+    [from, to, city, rows, loading, demo, error, updated, refreshKey, apply, quick, exportCsv],
   );
 
   return <RevenueContext.Provider value={value}>{children}</RevenueContext.Provider>;
@@ -427,7 +437,7 @@ function useTotal() {
 }
 
 function ColumnWidget({ part }: { part: "labels" | "counts" | "sums" }) {
-  const { rows } = useRevenue();
+  const { rows, refreshKey } = useRevenue();
   const total = useTotal();
   const head = part === "labels" ? "Tölov turi" : part === "counts" ? "Sayohatlar" : "Summasi";
 
@@ -442,18 +452,24 @@ function ColumnWidget({ part }: { part: "labels" | "counts" | "sums" }) {
   return (
     <div className="flex h-full flex-col overflow-hidden">
       <div
-        className={cn(cell, "text-white/40 uppercase tracking-wide")}
-        style={{ fontSize: "clamp(8px, 1.8cqh, 12px)" }}
+        key={refreshKey}
+        className="win-enter flex h-full flex-col"
+        style={{ "--i": 0 } as CSSProperties}
       >
-        {head}
-      </div>
-      {rows.map((row) => (
-        <div key={row.key} className={cn(cell, "text-white/90")} style={size}>
-          <span className="truncate">{valueOf(row)}</span>
+        <div
+          className={cn(cell, "text-white/40 uppercase tracking-wide")}
+          style={{ fontSize: "clamp(8px, 1.8cqh, 12px)" }}
+        >
+          {head}
         </div>
-      ))}
-      <div className={cn(cell, "font-bold")} style={size}>
-        {totalOf()}
+        {rows.map((row) => (
+          <div key={row.key} className={cn(cell, "text-white/90")} style={size}>
+            <span className="truncate">{valueOf(row)}</span>
+          </div>
+        ))}
+        <div className={cn(cell, "font-bold")} style={size}>
+          {totalOf()}
+        </div>
       </div>
     </div>
   );
