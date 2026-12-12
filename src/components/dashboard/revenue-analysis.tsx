@@ -8,8 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { createPortal } from "react-dom";
-import { Download, HelpCircle } from "lucide-react";
+import { Download } from "lucide-react";
 import type { EditWindow } from "@/lib/editor-layout";
 import { cn } from "@/lib/cn";
 
@@ -28,6 +27,10 @@ export type RevenueWidgetId =
   | "yesterday"
   | "region"
   | "apply"
+  | "tableLabels"
+  | "tableCounts"
+  | "tableSums"
+  // Eski saqlangan joylashuvlar uchun (migratsiya qilinadi).
   | "connect"
   | "table";
 
@@ -41,7 +44,7 @@ const demoRows: Row[] = [
   { key: "virtual", label: "Virtual karta", bus: { count: 26, sum: 51000 }, metro: { count: 0, sum: 0 } },
   { key: "qr", label: "QR bilet", bus: { count: 0, sum: 0 }, metro: { count: 0, sum: 0 } },
   { key: "aggregator", label: "Agregator", bus: { count: 0, sum: 0 }, metro: { count: 0, sum: 0 } },
-  { key: "cash", label: "Naqd to‘lov", bus: { count: 0, sum: 0 }, metro: { count: 0, sum: 0 } },
+  { key: "cash", label: "Naqd tölov", bus: { count: 0, sum: 0 }, metro: { count: 0, sum: 0 } },
   { key: "privilege", label: "Imtiyozli", bus: { count: 221, sum: 0 }, metro: { count: 0, sum: 0 } },
   { key: "tariff", label: "Tarif rejasi", bus: { count: 52, sum: 0 }, metro: { count: 0, sum: 0 } },
 ];
@@ -54,6 +57,16 @@ const apiDate = (d: Date, end = false) =>
 const parseDate = (text: string) => {
   const m = text.match(/(\d{2})\.(\d{2})\.(\d{4})/);
   return m ? new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1])) : new Date();
+};
+/** "12.12.2026 09:30" <-> datetime-local ("2026-12-12T09:30"). */
+const toInputValue = (text: string) => {
+  const d = parseDate(text);
+  const time = text.match(/(\d{2}):(\d{2})/);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${time ? `${time[1]}:${time[2]}` : "00:00"}`;
+};
+const fromInputValue = (value: string) => {
+  const m = value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+  return m ? `${m[3]}.${m[2]}.${m[1]} ${m[4]}:${m[5]}` : value;
 };
 const fmt = (n: number) => new Intl.NumberFormat("uz-UZ").format(n);
 const normalizeToken = (value: string) =>
@@ -125,10 +138,6 @@ type RevenueState = {
   setTo: (value: string) => void;
   city: string;
   rows: Row[];
-  token: string;
-  setToken: (value: string) => void;
-  help: boolean;
-  setHelp: (value: boolean) => void;
   loading: boolean;
   demo: boolean;
   error: string;
@@ -149,7 +158,7 @@ export function useRevenue() {
 }
 
 export function RevenueProvider({ children }: { children: ReactNode }) {
-  const [token, setTokenState] = useState(() => {
+  const [token] = useState(() => {
     try {
       return normalizeToken(window.localStorage.getItem(TOKEN_KEY) ?? "");
     } catch {
@@ -160,25 +169,14 @@ export function RevenueProvider({ children }: { children: ReactNode }) {
   const [to, setTo] = useState(() => timeValue(new Date(), true));
   const [city] = useState(CITY_NAVOIY);
   const [rows, setRows] = useState<Row[]>(demoRows);
-  const [help, setHelp] = useState(false);
   const [loading, setLoading] = useState(false);
   const [demo, setDemo] = useState(true);
   const [error, setError] = useState("");
   const [updated, setUpdated] = useState("");
 
-  const setToken = useCallback((value: string) => {
-    const clean = normalizeToken(value);
-    setTokenState(clean);
-    try {
-      window.localStorage.setItem(TOKEN_KEY, clean);
-    } catch {
-      // storage unavailable
-    }
-  }, []);
-
   const apply = useCallback(() => {
     if (!token) {
-      setError("Token kiritilmagan. ATTO bog‘lash oynasiga tokenni kiriting.");
+      setError("Token kiritilmagan.");
       setRows(demoRows);
       setDemo(true);
       return;
@@ -222,7 +220,7 @@ export function RevenueProvider({ children }: { children: ReactNode }) {
         );
       })
       .catch(() => {
-        setError("ATTO ma’lumotlari olinmadi — token noto‘g‘ri yoki eskirgan.");
+        setError("ATTO maʼlumotlari olinmadi — token noto‘g‘ri yoki eskirgan.");
         setRows(demoRows);
         setDemo(true);
       })
@@ -237,27 +235,29 @@ export function RevenueProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const exportCsv = useCallback((list: Row[]) => {
-    const head = "To'lov turi,Avtobus sayohatlar,Avtobus summasi\n";
+    const head = "Tölov turi,Avtobus sayohatlar,Avtobus summasi\n";
     const body = list.map((row) => [row.label, row.bus.count, row.bus.sum].join(",")).join("\n");
     const url = URL.createObjectURL(new Blob(["\uFEFF", head, body], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = "tushum-tahlili.csv";
+    a.download = "tuşum-tahlili.csv";
     a.click();
     URL.revokeObjectURL(url);
   }, []);
 
   const value = useMemo<RevenueState>(
-    () => ({ from, setFrom, to, setTo, city, rows, token, setToken, help, setHelp, loading, demo, error, updated, apply, quick, exportCsv }),
-    [from, to, city, rows, token, setToken, help, loading, demo, error, updated, apply, quick, exportCsv],
+    () => ({ from, setFrom, to, setTo, city, rows, loading, demo, error, updated, apply, quick, exportCsv }),
+    [from, to, city, rows, loading, demo, error, updated, apply, quick, exportCsv],
   );
 
   return <RevenueContext.Provider value={value}>{children}</RevenueContext.Provider>;
 }
 
+const TABLE_Y = 0.07435344827586207;
+const TABLE_H = 1 - TABLE_Y;
+
 /** Section defaults: each control is a separate, editable window. */
 export function revenueDefaultWindows(): EditWindow[] {
-  // Standart joylashuv live saytda tartiblab qo'yilgan holatdan olingan.
   const raw: Array<
     [RevenueWidgetId, string, number, number, number, number, number, number]
   > = [
@@ -265,10 +265,11 @@ export function revenueDefaultWindows(): EditWindow[] {
     ["dateTo", "Gacha", 158, 0, 150, 0.06046511627906977, 1500, 40],
     ["today", "Bugun", 496, 0, 58, 0.06046511627906977, 1254, 28],
     ["yesterday", "Kecha", 425, 0, 60, 0.06046511627906977, 1323, 28],
-    ["region", "Viloyat", 1256, 0, 152, 0.06046511627906977, 400, 28],
-    ["apply", "Qo‘llash", 318, 0, 95, 0.06046511627906977, 1395, 28],
-    ["connect", "ATTO bog‘lash", 1420, 0, 380, 0.06046511627906977, 8, 40],
-    ["table", "Tushum jadvali", 0, 0.07435344827586207, 1800, 0.33189655172413796, 8, 28],
+    ["region", "Viloyat", 1420, 0, 380, 0.06046511627906977, 8, 28],
+    ["apply", "Qöllaş", 318, 0, 95, 0.06046511627906977, 1395, 28],
+    ["tableLabels", "Tölov turi", 0, TABLE_Y, 600, TABLE_H, 1200, 28],
+    ["tableCounts", "Sayohatlar", 600, TABLE_Y, 600, TABLE_H, 600, 28],
+    ["tableSums", "Summasi", 1200, TABLE_Y, 600, TABLE_H, 0, 28],
   ];
   return raw.map(([widget, title, x, y, w, h, right, radius]) => ({
     id: `rev-${widget}`,
@@ -287,31 +288,141 @@ export function revenueDefaultWindows(): EditWindow[] {
   }));
 }
 
+/** Eski joylashuvni yangi oynalarga o'tkazadi (idempotent). */
+export function migrateRevenueWindows(list: EditWindow[]): EditWindow[] {
+  let out = list.map((item) => ({ ...item }));
+
+  if (out.some((item) => item.widget === "connect")) {
+    const connect = out.find((item) => item.widget === "connect")!;
+    out = out.filter((item) => item.widget !== "connect" && item.widget !== "region");
+    out.push({
+      ...connect,
+      id: "rev-region",
+      widget: "region",
+      title: "Viloyat",
+    });
+  }
+
+  const table = out.find((item) => item.widget === "table");
+  if (table) {
+    out = out.filter((item) => item.widget !== "table");
+    const third = table.w / 3;
+    const h = Math.max(table.h, 1 - table.y);
+    const parts: Array<[RevenueWidgetId, string]> = [
+      ["tableLabels", "Tölov turi"],
+      ["tableCounts", "Sayohatlar"],
+      ["tableSums", "Summasi"],
+    ];
+    parts.forEach(([widget, title], i) => {
+      const x = table.x + third * i;
+      out.push({
+        ...table,
+        id: `rev-${widget}`,
+        widget,
+        title,
+        x,
+        w: third,
+        h,
+        right: Math.max(0, 1800 - x - third),
+      });
+    });
+  }
+
+  return out;
+}
+
 function DateField({ which }: { which: "from" | "to" }) {
   const { from, setFrom, to, setTo } = useRevenue();
+  const value = which === "from" ? from : to;
   return (
     <div className="flex h-full items-center gap-1.5 px-2">
       <span className="shrink-0 text-[9px] text-white/50">{which === "from" ? "Dan" : "Gacha"}</span>
       <input
         data-no-drag="1"
-        value={which === "from" ? from : to}
-        onChange={(e) => (which === "from" ? setFrom(e.target.value) : setTo(e.target.value))}
+        type="datetime-local"
+        value={toInputValue(value)}
+        onChange={(e) => {
+          const next = fromInputValue(e.target.value);
+          if (which === "from") setFrom(next);
+          else setTo(next);
+        }}
         className="min-w-0 flex-1 bg-transparent text-[10px] text-white outline-none"
       />
     </div>
   );
 }
 
-function TableWidget() {
-  const { rows, demo, error, updated, exportCsv } = useRevenue();
-  const total = rows.reduce(
+function useTotal() {
+  const { rows } = useRevenue();
+  return rows.reduce(
     (acc, row) => ({ count: acc.count + row.bus.count, sum: acc.sum + row.bus.sum }),
     { count: 0, sum: 0 },
   );
+}
+
+function HeaderBadges() {
+  const { demo, error, updated } = useRevenue();
+  return (
+    <>
+      {demo && <span className="text-[8px] text-white/40">Demo</span>}
+      {!demo && updated && (
+        <span className="text-[8px] text-emerald-300/80">Jonli · {updated}</span>
+      )}
+      {error && <span className="truncate text-[9px] text-amber-300/90">{error}</span>}
+    </>
+  );
+}
+
+const rowClass =
+  "flex h-[24px] items-center border-t border-white/10 px-2 text-[10px]";
+
+function ColumnWidget({ part }: { part: "labels" | "counts" | "sums" }) {
+  const { rows, exportCsv } = useRevenue();
+  const total = useTotal();
+  const head = part === "labels" ? "Tölov turi" : part === "counts" ? "Sayohatlar" : "Summasi";
+
+  const valueOf = (row: Row) =>
+    part === "labels" ? row.label : part === "counts" ? fmt(row.bus.count) : fmt(row.bus.sum);
+  const totalOf = () =>
+    part === "labels" ? "Baarcha sayohatlar" : part === "counts" ? fmt(total.count) : fmt(total.sum);
+
+  return (
+    <div className="flex h-full flex-col p-1.5">
+      <div className="mb-1 flex items-center gap-2">
+        <span className="text-[10px] font-semibold text-white/70">{head}</span>
+        {part === "labels" && (
+          <>
+            <button
+              data-no-drag="1"
+              type="button"
+              onClick={() => exportCsv(rows)}
+              className="ml-auto flex items-center gap-1 rounded-lg bg-white/10 px-2 py-1 text-[9px] transition hover:bg-white/20"
+            >
+              <Download className="size-3" /> Excel
+            </button>
+            <HeaderBadges />
+          </>
+        )}
+      </div>
+      <div className="min-h-0 flex-1 overflow-auto">
+        {rows.map((row) => (
+          <div key={row.key} className={rowClass}>
+            <span className="truncate">{valueOf(row)}</span>
+          </div>
+        ))}
+        <div className={cn(rowClass, "border-t-white/20 font-bold")}>{totalOf()}</div>
+      </div>
+    </div>
+  );
+}
+
+function TableWidget() {
+  const { rows, demo, error, updated, exportCsv } = useRevenue();
+  const total = useTotal();
   return (
     <div className="flex h-full flex-col p-2">
       <div className="mb-1 flex items-center gap-2">
-        <span className="text-[10px] font-semibold text-white/70">To‘lov turlari bo‘yicha sayohatlar</span>
+        <span className="text-[10px] font-semibold text-white/70">Tölov turlari böyiça sayohatlar</span>
         <button
           data-no-drag="1"
           type="button"
@@ -324,15 +435,13 @@ function TableWidget() {
         {!demo && updated && (
           <span className="text-[8px] text-emerald-300/80">Jonli · {updated}</span>
         )}
-        {error && (
-          <span className="truncate text-[9px] text-amber-300/90">{error}</span>
-        )}
+        {error && <span className="truncate text-[9px] text-amber-300/90">{error}</span>}
       </div>
       <div className="min-h-0 flex-1 overflow-auto">
         <table className="w-full text-left text-[10px]">
           <thead className="sticky top-0 bg-white/[0.04] text-white/45">
             <tr>
-              <th className="px-2 py-1">To‘lov turi</th>
+              <th className="px-2 py-1">Tölov turi</th>
               <th className="px-2 py-1">Sayohatlar</th>
               <th className="px-2 py-1">Summasi</th>
             </tr>
@@ -353,44 +462,6 @@ function TableWidget() {
           </tbody>
         </table>
       </div>
-    </div>
-  );
-}
-
-function ConnectWidget() {
-  const { token, setToken, help, setHelp } = useRevenue();
-  return (
-    <div className="relative flex h-full items-center gap-1.5 px-2">
-      <button
-        data-no-drag="1"
-        type="button"
-        title="Token qanday olinadi"
-        onClick={() => setHelp(!help)}
-        className="grid size-4 shrink-0 place-items-center rounded-full bg-white/15 text-[9px] font-bold"
-      >
-        <HelpCircle className="size-3" />
-      </button>
-      <input
-        data-no-drag="1"
-        value={token}
-        onChange={(e) => setToken(e.target.value)}
-        placeholder="token"
-        className="min-w-0 flex-1 bg-transparent text-[9px] text-white outline-none placeholder:text-white/40"
-      />
-      {help &&
-        createPortal(
-          <div
-            className="fixed left-4 top-16 z-[200] w-60 rounded-xl border border-white/15 bg-[#0b1018] p-3 text-[10px] leading-relaxed text-white/85 shadow-2xl"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <p className="mb-1 font-semibold text-white">Token qanday olinadi?</p>
-            1. <b>dashboard.atto.uz</b> ga kiring (login + captcha).<br />
-            2. <b>F12</b> → <b>Консоль</b> → <b>document.cookie</b> yozing.<br />
-            3. <b>token=...</b> qiymatini nusxalang.<br />
-            4. Uni shu oynaga kiriting va <b>Qo‘llash</b> bosing.
-          </div>,
-          document.body,
-        )}
     </div>
   );
 }
@@ -439,11 +510,15 @@ export function RevenueWidget({ widget }: { widget: RevenueWidgetId }) {
           onClick={apply}
           className="h-full w-full text-[10px] font-semibold transition hover:bg-white/15"
         >
-          {loading ? "..." : "Qo‘llash"}
+          {loading ? "..." : "Qöllaş"}
         </button>
       );
-    case "connect":
-      return <ConnectWidget />;
+    case "tableLabels":
+      return <ColumnWidget part="labels" />;
+    case "tableCounts":
+      return <ColumnWidget part="counts" />;
+    case "tableSums":
+      return <ColumnWidget part="sums" />;
     case "table":
       return <TableWidget />;
     default:

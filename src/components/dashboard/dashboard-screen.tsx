@@ -12,6 +12,7 @@ import { LayoutEditor } from "@/components/dashboard/layout-editor";
 import {
   RevenueProvider,
   revenueDefaultWindows,
+  migrateRevenueWindows,
 } from "@/components/dashboard/revenue-analysis";
 import {
   DEFAULT_STYLE,
@@ -120,6 +121,13 @@ export function DashboardScreen() {
           window.location.hostname === "127.0.0.1",
       );
       const saved = loadWindowsBySection();
+      if (saved["Tushum tahlili"]) {
+        const migrated = migrateRevenueWindows(saved["Tushum tahlili"]);
+        if (JSON.stringify(migrated) !== JSON.stringify(saved["Tushum tahlili"])) {
+          saved["Tushum tahlili"] = migrated;
+          saveWindowsBySection(saved);
+        }
+      }
       const isLocal =
         window.location.hostname === "localhost" ||
         window.location.hostname === "127.0.0.1";
@@ -262,10 +270,14 @@ export function DashboardScreen() {
     const original =
       defaultBySection[section] ??
       (section === "Tushum tahlili" ? revenueDefaultWindows() : []);
-    const map = { ...windowsBySection, [section]: original };
+    const restored =
+      section === "Tushum tahlili"
+        ? migrateRevenueWindows(original)
+        : original;
+    const map = { ...windowsBySection, [section]: restored };
     setWindowsBySection(map);
     saveWindowsBySection(map);
-    historyRef.current = { ...historyRef.current, [section]: [original] };
+    historyRef.current = { ...historyRef.current, [section]: [restored] };
     historyIndexRef.current = { ...historyIndexRef.current, [section]: 0 };
     setHistoryMap(historyRef.current);
     setHistoryIndexMap(historyIndexRef.current);
