@@ -6,7 +6,12 @@ import {
   type MouseEvent,
   type PointerEvent,
 } from "react";
-import { WINDOW_MARGIN, toPxRect, type EditWindow } from "@/lib/editor-layout";
+import {
+  WINDOW_MARGIN,
+  isGluedRight,
+  toPxRect,
+  type EditWindow,
+} from "@/lib/editor-layout";
 import {
   RevenueWidget,
   type RevenueWidgetId,
@@ -171,11 +176,16 @@ function WindowItem({
       style={{
         left: item.x,
         right:
-          item.fixedLeft || typeof item.right !== "number"
-            ? undefined
-            : item.right,
+          typeof item.right === "number" &&
+          (!item.fixedLeft || isGluedRight(item))
+            ? item.right
+            : undefined,
         top: px.y,
-        width: item.fixedLeft || typeof item.right !== "number" ? px.w : undefined,
+        width:
+          typeof item.right === "number" &&
+          (!item.fixedLeft || isGluedRight(item))
+            ? undefined
+            : px.w,
         height: px.h,
         minWidth: 40,
         borderRadius: item.radius,

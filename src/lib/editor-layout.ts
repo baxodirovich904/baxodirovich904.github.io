@@ -113,12 +113,28 @@ export function saveWindowsBySection(map: WindowsBySection) {
   saveSectionMap(EDITOR_KEY, map);
 }
 
+/** O'ng qirrasi ekran chetiga yopishgan oyna (right kichik). */
+export const GLUED_GAP = 24;
+
+export function isGluedRight(item: Pick<EditWindow, "right">) {
+  return typeof item.right === "number" && item.right <= GLUED_GAP;
+}
+
 export function toPxRect(
   item: Pick<EditWindow, "x" | "y" | "w" | "h" | "right" | "fixedLeft">,
   bounds: { w: number; h: number },
 ) {
   if (item.fixedLeft) {
     const x = Math.max(0, Math.min(item.x, Math.max(0, bounds.w - 48)));
+    if (isGluedRight(item)) {
+      // Ekranning o'ng qirrasiga yopishgan oyna: o'ng qirra qat'iy turadi.
+      return {
+        x,
+        y: item.y * bounds.h,
+        w: Math.max(40, bounds.w - x - (item.right ?? 0)),
+        h: item.h * bounds.h,
+      };
+    }
     return {
       x,
       y: item.y * bounds.h,
