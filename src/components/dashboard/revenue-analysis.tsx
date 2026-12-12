@@ -152,7 +152,17 @@ function collectRows(...sources: unknown[]): Row[] {
       read((d.key as string) ?? "other", bus, metro);
     }
   }
-  return [...map.values()];
+  // ATTO dagi barcha qatorlar doim ko'rinadi (javob kelmasa 0 bilan).
+  const order = ["transport", "bank", "virtual", "qr", "aggregator", "cash", "privilege", "tariff"];
+  return order.map(
+    (key) =>
+      map.get(key) ?? {
+        key,
+        label: rowLabel(key),
+        bus: emptyPair(),
+        metro: emptyPair(),
+      },
+  );
 }
 
 type RevenueState = {
