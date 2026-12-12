@@ -147,6 +147,16 @@ function collectRows(...sources: unknown[]): Row[] {
       const c = d.virtualCards as Record<string, unknown>;
       read("virtual", c.bus, c.metro);
     }
+    // ATTO javoblarida ba'zi turlar ichma-ich kalit bilan keladi:
+    // data.qr.{bus,metro}, data.tariffs.{bus,metro}.
+    if (d.qr) {
+      const c = d.qr as Record<string, unknown>;
+      read("qr", c.bus, c.metro);
+    }
+    if (d.tariffs) {
+      const c = d.tariffs as Record<string, unknown>;
+      read("tariff", c.bus, c.metro);
+    }
     // Boshqa manbalar (qr, agregator, naqd, imtiyoz, tarif) {bus, metro} beradi.
     if (bus || metro) {
       read((d.key as string) ?? "other", bus, metro);
