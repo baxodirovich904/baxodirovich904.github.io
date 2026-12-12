@@ -450,8 +450,8 @@ function DateField({ which }: { which: "from" | "to" }) {
   const { from, setFrom, to, setTo } = useRevenue();
   const value = which === "from" ? from : to;
   return (
-    <div className="flex h-full items-center gap-1.5 px-2">
-      <span className="shrink-0 text-[11px] text-white/50">{which === "from" ? "Dan" : "Gacha"}</span>
+    <div className="flex h-full items-center justify-center gap-1.5 px-2">
+      <span className="shrink-0 text-[11px] text-white/50">{which === "from" ? "Dan:" : "Gaça:"}</span>
       <input
         data-no-drag="1"
         type="datetime-local"
@@ -617,7 +617,7 @@ export function RevenueWidget({ widget }: { widget: RevenueWidgetId }) {
       );
     case "region":
       return (
-        <div className={cn("flex h-full items-center gap-1 px-2 text-xs")}>
+        <div className={cn("flex h-full items-center justify-center gap-1 px-2 text-xs")}>
           <span className="text-white/50">Viloyat:</span>
           <span className="truncate text-white">Navoiy</span>
         </div>
