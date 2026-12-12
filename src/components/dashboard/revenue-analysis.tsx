@@ -33,7 +33,7 @@ export type RevenueWidgetId =
 
 const TOKEN_KEY = "bm-atto-token";
 const API = "https://adminpanel.atto.uz/v1.0/operator/dashboard";
-const CITY_NAVOIY = "567693733802278884";
+const CITY_NAVOIY = "862315868686647349";
 
 const demoRows: Row[] = [
   { key: "transport", label: "Transport karta", bus: { count: 156, sum: 302000 }, metro: { count: 0, sum: 0 } },
