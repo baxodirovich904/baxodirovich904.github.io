@@ -439,7 +439,7 @@ function ColumnWidget({ part }: { part: "labels" | "counts" | "sums" }) {
   const valueOf = (row: Row) =>
     part === "labels" ? row.label : part === "counts" ? fmt(row.bus.count) : fmt(row.bus.sum);
   const totalOf = () =>
-    part === "labels" ? "Baarcha sayohatlar" : part === "counts" ? fmt(total.count) : fmt(total.sum);
+    part === "labels" ? "Umumiy" : part === "counts" ? fmt(total.count) : fmt(total.sum);
 
   const cell = "flex flex-1 items-center justify-center px-1 text-center";
   const size: CSSProperties = { fontSize: "clamp(9px, 2.6cqh, 20px)" };
@@ -531,7 +531,7 @@ function TableWidget() {
               </tr>
             ))}
             <tr className="border-t border-white/20 font-bold">
-              <td className="px-2 py-1">Baarcha sayohatlar</td>
+              <td className="px-2 py-1">Umumiy</td>
               <td className="px-2 py-1">{fmt(total.count)}</td>
               <td className="px-2 py-1">{fmt(total.sum)}</td>
             </tr>
