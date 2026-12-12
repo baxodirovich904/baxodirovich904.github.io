@@ -57,7 +57,10 @@ const parseDate = (text: string) => {
 };
 const fmt = (n: number) => new Intl.NumberFormat("uz-UZ").format(n);
 const normalizeToken = (value: string) =>
-  value.trim().replace(/^['"ʼ;\s]+|['"ʼ;\s]+$/g, "");
+  value
+    .trim()
+    .replace(/^token\s*[=:]\s*/i, "")
+    .replace(/^['"ʼ;\s]+|['"ʼ;\s]+$/g, "");
 
 function pairFrom(value: unknown): Pair {
   const o = value as { paidCount?: number; paidSum?: number; count?: number; sum?: number } | null;
@@ -108,6 +111,7 @@ type RevenueState = {
   loading: boolean;
   demo: boolean;
   error: string;
+  updated: string;
   apply: () => void;
   quick: (kind: "Bugun" | "Kecha") => void;
   exportCsv: (rows: Row[]) => void;
@@ -139,6 +143,7 @@ export function RevenueProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(false);
   const [demo, setDemo] = useState(true);
   const [error, setError] = useState("");
+  const [updated, setUpdated] = useState("");
 
   const setToken = useCallback((value: string) => {
     const clean = normalizeToken(value);
@@ -182,6 +187,12 @@ export function RevenueProvider({ children }: { children: ReactNode }) {
         if (!values.some(Boolean)) throw new Error("empty");
         setRows(collectRows(...values));
         setDemo(false);
+        setUpdated(
+          new Date().toLocaleTimeString("uz-UZ", {
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+        );
       })
       .catch(() => {
         setError("ATTO ma’lumotlari olinmadi — token noto‘g‘ri yoki eskirgan.");
@@ -210,8 +221,8 @@ export function RevenueProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<RevenueState>(
-    () => ({ from, setFrom, to, setTo, city, rows, token, setToken, help, setHelp, loading, demo, error, apply, quick, exportCsv }),
-    [from, to, city, rows, token, setToken, help, loading, demo, error, apply, quick, exportCsv],
+    () => ({ from, setFrom, to, setTo, city, rows, token, setToken, help, setHelp, loading, demo, error, updated, apply, quick, exportCsv }),
+    [from, to, city, rows, token, setToken, help, loading, demo, error, updated, apply, quick, exportCsv],
   );
 
   return <RevenueContext.Provider value={value}>{children}</RevenueContext.Provider>;
@@ -265,7 +276,7 @@ function DateField({ which }: { which: "from" | "to" }) {
 }
 
 function TableWidget() {
-  const { rows, demo, error, exportCsv } = useRevenue();
+  const { rows, demo, error, updated, exportCsv } = useRevenue();
   const total = rows.reduce(
     (acc, row) => ({ count: acc.count + row.bus.count, sum: acc.sum + row.bus.sum }),
     { count: 0, sum: 0 },
@@ -283,6 +294,9 @@ function TableWidget() {
           <Download className="size-3" /> Excel
         </button>
         {demo && <span className="text-[8px] text-white/40">Demo</span>}
+        {!demo && updated && (
+          <span className="text-[8px] text-emerald-300/80">Jonli · {updated}</span>
+        )}
         {error && (
           <span className="truncate text-[9px] text-amber-300/90">{error}</span>
         )}
