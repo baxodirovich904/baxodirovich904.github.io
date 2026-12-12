@@ -8,6 +8,41 @@ const readToken = (respond) => {
   });
 };
 
+let attoTabId = null;
+
+// ATTO tabi ochilganda/yangilanganda tokenni tekshiradi: topilsa, uni
+// bizning sahifaga yuborib, ATTO tabini yopadi.
+const finishIfLoggedIn = (tabId) => {
+  if (tabId !== attoTabId) {
+    return;
+  }
+  chrome.cookies.get({ url: "https://dashboard.atto.uz/", name: "token" }, (cookie) => {
+    if (!cookie || !cookie.value) {
+      return;
+    }
+    chrome.storage.local.get({ bmTargetTab: null }, (data) => {
+      if (data.bmTargetTab) {
+        chrome.tabs.sendMessage(
+          data.bmTargetTab,
+          { type: "atto-token", token: cookie.value },
+          () => chrome.runtime.lastError,
+        );
+      }
+      chrome.storage.local.remove("bmTargetTab");
+      const closing = attoTabId;
+      attoTabId = null;
+      chrome.tabs.remove(closing);
+    });
+  });
+};
+
+chrome.tabs.onUpdated.addListener((tabId) => finishIfLoggedIn(tabId));
+chrome.tabs.onRemoved.addListener((tabId) => {
+  if (tabId === attoTabId) {
+    attoTabId = null;
+  }
+});
+
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (message?.type === "get-atto-token") {
     readToken(respond);
@@ -20,34 +55,23 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
     if (target) {
       chrome.storage.local.set({ bmTargetTab: target });
     }
-    chrome.tabs.create({ url: "https://dashboard.atto.uz/login" });
+    const open = (tabId) => {
+      attoTabId = tabId;
+      chrome.tabs.update(tabId, { active: true }, () => {
+        void chrome.runtime.lastError;
+        // Allaqachon kirilgan bo'lsa, darhol yakunlanadi.
+        finishIfLoggedIn(tabId);
+      });
+    };
+    if (attoTabId !== null) {
+      open(attoTabId);
+    } else {
+      chrome.tabs.create({ url: "https://dashboard.atto.uz/login" }, (created) => {
+        open(created.id);
+      });
+    }
     respond({ ok: true });
     return false;
-  }
-
-  // ATTO panelida kapcha kiritilib, kirish bosilgandan keyin token tekshiriladi.
-  if (message?.type === "complete-atto-login") {
-    chrome.storage.local.get({ bmTargetTab: null }, (data) => {
-      chrome.cookies.get({ url: "https://dashboard.atto.uz/", name: "token" }, (cookie) => {
-        if (!cookie || !cookie.value) {
-          respond({ ok: false });
-          return;
-        }
-        if (data.bmTargetTab) {
-          chrome.tabs.sendMessage(
-            data.bmTargetTab,
-            { type: "atto-token", token: cookie.value },
-            () => chrome.runtime.lastError,
-          );
-        }
-        chrome.storage.local.remove("bmTargetTab");
-        respond({ ok: true });
-        if (sender.tab && sender.tab.id) {
-          chrome.tabs.remove(sender.tab.id);
-        }
-      });
-    });
-    return true;
   }
 
   return false;

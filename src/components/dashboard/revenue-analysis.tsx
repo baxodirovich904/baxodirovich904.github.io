@@ -217,6 +217,7 @@ export function RevenueProvider({ children }: { children: ReactNode }) {
   const [demo, setDemo] = useState(true);
   const [error, setError] = useState("");
   const [updated, setUpdated] = useState("");
+  const [tokenVersion, setTokenVersion] = useState(0);
 
   const apply = useCallback(() => {
     const requestLogin = () => {
@@ -308,6 +309,8 @@ export function RevenueProvider({ children }: { children: ReactNode }) {
       } catch {
         // storage unavailable
       }
+      // Yangi token keldi: Qöllaş avtomatik qayta bosiladi.
+      setTokenVersion((value) => value + 1);
     };
     window.addEventListener("message", onMessage);
     window.dispatchEvent(new Event("bm-atto-request"));
@@ -324,6 +327,19 @@ export function RevenueProvider({ children }: { children: ReactNode }) {
     const frame = window.requestAnimationFrame(() => apply());
     return () => window.cancelAnimationFrame(frame);
   }, [token, apply]);
+
+  // Kengaytma ATTO dan yangi token olib kelsa, so'rov yana avtomatik ketadi.
+  const applyRef = useRef(apply);
+  useEffect(() => {
+    applyRef.current = apply;
+  }, [apply]);
+  useEffect(() => {
+    if (!tokenVersion) {
+      return;
+    }
+    const frame = window.requestAnimationFrame(() => applyRef.current());
+    return () => window.cancelAnimationFrame(frame);
+  }, [tokenVersion]);
 
   const quick = useCallback((kind: "Bugun" | "Kecha") => {
     const day = new Date();

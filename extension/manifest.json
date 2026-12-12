@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Bus Management — ATTO ulagich",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "ATTO dashboard.uz tokenini avtomatik olib, Bus Management saytiga uzatadi.",
   "permissions": ["cookies", "storage"],
   "host_permissions": [
@@ -20,11 +20,6 @@
         "http://localhost:3000/*"
       ],
       "js": ["content.js"],
-      "run_at": "document_idle"
-    },
-    {
-      "matches": ["https://dashboard.atto.uz/*"],
-      "js": ["atto-panel.js"],
       "run_at": "document_idle"
     }
   ]
