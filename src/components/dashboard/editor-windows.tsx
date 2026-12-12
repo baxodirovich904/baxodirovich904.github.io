@@ -206,6 +206,7 @@ function WindowItem({
       {item.widget && (
         <div
           className={`h-full w-full ${readOnly ? "" : "pointer-events-none select-none"}`}
+          style={{ containerType: "size" }}
         >
           <RevenueWidget widget={item.widget as RevenueWidgetId} />
         </div>

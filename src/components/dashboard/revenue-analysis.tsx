@@ -4,8 +4,11 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
+  useRef,
   useState,
+  type CSSProperties,
   type ReactNode,
 } from "react";
 import { Download } from "lucide-react";
@@ -30,6 +33,7 @@ export type RevenueWidgetId =
   | "tableLabels"
   | "tableCounts"
   | "tableSums"
+  | "excel"
   // Eski saqlangan joylashuvlar uchun (migratsiya qilinadi).
   | "connect"
   | "table";
@@ -38,16 +42,32 @@ const TOKEN_KEY = "bm-atto-token";
 const API = "https://adminpanel.atto.uz/v1.0/operator/dashboard";
 const CITY_NAVOIY = "862315868686647349";
 
-const demoRows: Row[] = [
-  { key: "transport", label: "Transport karta", bus: { count: 156, sum: 302000 }, metro: { count: 0, sum: 0 } },
-  { key: "bank", label: "Bank karta", bus: { count: 27264, sum: 54430000 }, metro: { count: 0, sum: 0 } },
-  { key: "virtual", label: "Virtual karta", bus: { count: 26, sum: 51000 }, metro: { count: 0, sum: 0 } },
-  { key: "qr", label: "QR bilet", bus: { count: 0, sum: 0 }, metro: { count: 0, sum: 0 } },
-  { key: "aggregator", label: "Agregator", bus: { count: 0, sum: 0 }, metro: { count: 0, sum: 0 } },
-  { key: "cash", label: "Naqd tölov", bus: { count: 0, sum: 0 }, metro: { count: 0, sum: 0 } },
-  { key: "privilege", label: "Imtiyozli", bus: { count: 221, sum: 0 }, metro: { count: 0, sum: 0 } },
-  { key: "tariff", label: "Tarif rejasi", bus: { count: 52, sum: 0 }, metro: { count: 0, sum: 0 } },
-];
+const emptyPair = (): Pair => ({ count: 0, sum: 0 });
+const emptyRows = (): Row[] =>
+  [
+    "transport",
+    "bank",
+    "virtual",
+    "qr",
+    "aggregator",
+    "cash",
+    "privilege",
+    "tariff",
+  ].map((key) => ({ key, label: rowLabelInit(key), bus: emptyPair(), metro: emptyPair() }));
+
+const labels: Record<string, string> = {
+  transport: "Transport karta",
+  bank: "Bank karta",
+  virtual: "Virtual karta",
+  qr: "QR bilet",
+  aggregator: "Agregator",
+  cash: "Naqd tölov",
+  privilege: "Imtiyozli",
+  tariff: "Tarif rejasi",
+};
+function rowLabelInit(key: string) {
+  return labels[key] ?? key;
+}
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const dateValue = (d: Date) => `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
@@ -83,8 +103,7 @@ function pairFrom(value: unknown): Pair {
   };
 }
 
-const rowLabel = (key: string) =>
-  demoRows.find((row) => row.key === key)?.label ?? key;
+const rowLabel = (key: string) => labels[key] ?? key;
 
 /** API javoblaridan haqiqiy qiymatlarni oladi (demo bilan aralashtirmaydi). */
 function collectRows(...sources: unknown[]): Row[] {
@@ -168,7 +187,7 @@ export function RevenueProvider({ children }: { children: ReactNode }) {
   const [from, setFrom] = useState(() => timeValue(new Date()));
   const [to, setTo] = useState(() => timeValue(new Date(), true));
   const [city] = useState(CITY_NAVOIY);
-  const [rows, setRows] = useState<Row[]>(demoRows);
+  const [rows, setRows] = useState<Row[]>(emptyRows);
   const [loading, setLoading] = useState(false);
   const [demo, setDemo] = useState(true);
   const [error, setError] = useState("");
@@ -177,7 +196,7 @@ export function RevenueProvider({ children }: { children: ReactNode }) {
   const apply = useCallback(() => {
     if (!token) {
       setError("Token kiritilmagan.");
-      setRows(demoRows);
+      setRows(emptyRows());
       setDemo(true);
       return;
     }
@@ -221,11 +240,22 @@ export function RevenueProvider({ children }: { children: ReactNode }) {
       })
       .catch(() => {
         setError("ATTO maʼlumotlari olinmadi — token noto‘g‘ri yoki eskirgan.");
-        setRows(demoRows);
+        setRows(emptyRows());
         setDemo(true);
       })
       .finally(() => setLoading(false));
   }, [token, from, to, city]);
+
+  // Token bo'lsa, sayt ochilganda bugungi kun natijalari avtomatik olinadi.
+  const autoRan = useRef(false);
+  useEffect(() => {
+    if (autoRan.current || !token) {
+      return;
+    }
+    autoRan.current = true;
+    const frame = window.requestAnimationFrame(() => apply());
+    return () => window.cancelAnimationFrame(frame);
+  }, [token, apply]);
 
   const quick = useCallback((kind: "Bugun" | "Kecha") => {
     const day = new Date();
@@ -258,18 +288,20 @@ const TABLE_H = 1 - TABLE_Y;
 
 /** Section defaults: each control is a separate, editable window. */
 export function revenueDefaultWindows(): EditWindow[] {
+  // Foydalanuvchi tartiblagan joylashuv (standart holat).
   const raw: Array<
     [RevenueWidgetId, string, number, number, number, number, number, number]
   > = [
-    ["dateFrom", "Dan", 0, 0, 150, 0.06046511627906977, 1658, 40],
-    ["dateTo", "Gacha", 158, 0, 150, 0.06046511627906977, 1500, 40],
-    ["today", "Bugun", 496, 0, 58, 0.06046511627906977, 1254, 28],
-    ["yesterday", "Kecha", 425, 0, 60, 0.06046511627906977, 1323, 28],
-    ["region", "Viloyat", 1420, 0, 380, 0.06046511627906977, 8, 28],
-    ["apply", "Qöllaş", 318, 0, 95, 0.06046511627906977, 1395, 28],
-    ["tableLabels", "Tölov turi", 0, TABLE_Y, 600, TABLE_H, 1200, 28],
-    ["tableCounts", "Sayohatlar", 600, TABLE_Y, 600, TABLE_H, 600, 28],
-    ["tableSums", "Summasi", 1200, TABLE_Y, 600, TABLE_H, 0, 28],
+    ["dateFrom", "Dan", 0, 0, 150, 0.06, 1658, 40],
+    ["dateTo", "Gacha", 158, 0, 150, 0.06, 1500, 40],
+    ["today", "Bugun", 573, 0, 58, 0.06, 1177, 28],
+    ["yesterday", "Kecha", 481, 0, 80, 0.06, 1247, 28],
+    ["region", "Viloyat", 1720, 0, 88, 0.06, 0, 28],
+    ["apply", "Qöllaş", 318, 0, 154, 0.06, 1336, 28],
+    ["excel", "Excel", 660, 0, 80, 0.06, 1068, 28],
+    ["tableLabels", "Tölov turi", 0, TABLE_Y, 518, TABLE_H, 1290, 28],
+    ["tableCounts", "Sayohatlar", 529, TABLE_Y, 518, TABLE_H, 761, 28],
+    ["tableSums", "Summasi", 1058, TABLE_Y, 750, TABLE_H, 0, 28],
   ];
   return raw.map(([widget, title, x, y, w, h, right, radius]) => ({
     id: `rev-${widget}`,
@@ -360,24 +392,8 @@ function useTotal() {
   );
 }
 
-function HeaderBadges() {
-  const { demo, error, updated } = useRevenue();
-  return (
-    <>
-      {demo && <span className="text-[8px] text-white/40">Demo</span>}
-      {!demo && updated && (
-        <span className="text-[8px] text-emerald-300/80">Jonli · {updated}</span>
-      )}
-      {error && <span className="truncate text-[9px] text-amber-300/90">{error}</span>}
-    </>
-  );
-}
-
-const rowClass =
-  "flex h-[24px] items-center border-t border-white/10 px-2 text-[10px]";
-
 function ColumnWidget({ part }: { part: "labels" | "counts" | "sums" }) {
-  const { rows, exportCsv } = useRevenue();
+  const { rows } = useRevenue();
   const total = useTotal();
   const head = part === "labels" ? "Tölov turi" : part === "counts" ? "Sayohatlar" : "Summasi";
 
@@ -386,33 +402,40 @@ function ColumnWidget({ part }: { part: "labels" | "counts" | "sums" }) {
   const totalOf = () =>
     part === "labels" ? "Baarcha sayohatlar" : part === "counts" ? fmt(total.count) : fmt(total.sum);
 
+  const cell = "flex flex-1 items-center justify-center px-1 text-center";
+  const size: CSSProperties = { fontSize: "clamp(9px, 2.6cqh, 20px)" };
+
   return (
-    <div className="flex h-full flex-col p-1.5">
-      <div className="mb-1 flex items-center gap-2">
-        <span className="text-[10px] font-semibold text-white/70">{head}</span>
-        {part === "labels" && (
-          <>
-            <button
-              data-no-drag="1"
-              type="button"
-              onClick={() => exportCsv(rows)}
-              className="ml-auto flex items-center gap-1 rounded-lg bg-white/10 px-2 py-1 text-[9px] transition hover:bg-white/20"
-            >
-              <Download className="size-3" /> Excel
-            </button>
-            <HeaderBadges />
-          </>
-        )}
+    <div className="flex h-full flex-col overflow-hidden">
+      <div
+        className={cn(cell, "text-white/40 uppercase tracking-wide")}
+        style={{ fontSize: "clamp(8px, 1.8cqh, 12px)" }}
+      >
+        {head}
       </div>
-      <div className="min-h-0 flex-1 overflow-auto">
-        {rows.map((row) => (
-          <div key={row.key} className={rowClass}>
-            <span className="truncate">{valueOf(row)}</span>
-          </div>
-        ))}
-        <div className={cn(rowClass, "border-t-white/20 font-bold")}>{totalOf()}</div>
+      {rows.map((row) => (
+        <div key={row.key} className={cn(cell, "text-white/90")} style={size}>
+          <span className="truncate">{valueOf(row)}</span>
+        </div>
+      ))}
+      <div className={cn(cell, "font-bold")} style={size}>
+        {totalOf()}
       </div>
     </div>
+  );
+}
+
+function ExcelButton() {
+  const { rows, exportCsv } = useRevenue();
+  return (
+    <button
+      data-no-drag="1"
+      type="button"
+      onClick={() => exportCsv(rows)}
+      className="flex h-full w-full items-center justify-center gap-1 text-[10px] transition hover:bg-white/15"
+    >
+      <Download className="size-3" /> Excel
+    </button>
   );
 }
 
@@ -467,7 +490,7 @@ function TableWidget() {
 }
 
 export function RevenueWidget({ widget }: { widget: RevenueWidgetId }) {
-  const { apply, quick, loading } = useRevenue();
+  const { apply, quick, loading, error, demo, updated } = useRevenue();
   switch (widget) {
     case "dateFrom":
       return <DateField which="from" />;
@@ -502,17 +525,36 @@ export function RevenueWidget({ widget }: { widget: RevenueWidgetId }) {
           <span className="truncate text-white">Navoiy</span>
         </div>
       );
-    case "apply":
+    case "apply": {
+      const status = error
+        ? "xato"
+        : loading
+          ? "yuklanmoqda"
+          : demo
+            ? "Demo"
+            : updated
+              ? `Jonli ${updated}`
+              : "";
       return (
         <button
           data-no-drag="1"
           type="button"
           onClick={apply}
-          className="h-full w-full text-[10px] font-semibold transition hover:bg-white/15"
+          title={error || undefined}
+          className="flex h-full w-full items-center justify-center gap-1 text-[10px] font-semibold transition hover:bg-white/15"
         >
-          {loading ? "..." : "Qöllaş"}
+          Qöllaş
+          {status && (
+            <span className="truncate text-[8px] font-normal text-white/55">
+              · {status}
+            </span>
+          )}
         </button>
       );
+    }
+    case "excel": {
+      return <ExcelButton />;
+    }
     case "tableLabels":
       return <ColumnWidget part="labels" />;
     case "tableCounts":

@@ -125,9 +125,12 @@ export function toPxRect(
   bounds: { w: number; h: number },
 ) {
   if (item.fixedLeft) {
-    const x = Math.max(0, Math.min(item.x, Math.max(0, bounds.w - 48)));
     if (isGluedRight(item)) {
       // Ekranning o'ng qirrasiga yopishgan oyna: o'ng qirra qat'iy turadi.
+      const x = Math.max(
+        0,
+        Math.min(item.x, Math.max(0, bounds.w - Math.max(40, item.w))),
+      );
       return {
         x,
         y: item.y * bounds.h,
@@ -135,6 +138,7 @@ export function toPxRect(
         h: item.h * bounds.h,
       };
     }
+    const x = Math.max(0, Math.min(item.x, Math.max(0, bounds.w - 48)));
     return {
       x,
       y: item.y * bounds.h,
