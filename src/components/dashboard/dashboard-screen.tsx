@@ -15,6 +15,11 @@ import {
   migrateRevenueWindows,
 } from "@/components/dashboard/revenue-analysis";
 import {
+  CarriersProvider,
+  carriersDefaultWindows,
+  migrateCarriersWindows,
+} from "@/components/dashboard/carriers";
+import {
   DEFAULT_STYLE,
   WINDOW_MARGIN,
   WINDOW_RADIUS,
@@ -128,13 +133,23 @@ export function DashboardScreen() {
           saveWindowsBySection(saved);
         }
       }
+      if (saved["Tashuvchilar"]) {
+        const migrated = migrateCarriersWindows(saved["Tashuvchilar"]);
+        if (JSON.stringify(migrated) !== JSON.stringify(saved["Tashuvchilar"])) {
+          saved["Tashuvchilar"] = migrated;
+          saveWindowsBySection(saved);
+        }
+      }
       if (
-        section === "Tushum tahlili" &&
+        (section === "Tushum tahlili" || section === "Tashuvchilar") &&
         (!saved[section] || saved[section].length === 0)
       ) {
         // Faqat bo'sh bo'lsa standart joylashuv qo'yiladi; saqlangan
         // o'zgartirishlar hech qachon ustidan yozilmaydi.
-        saved[section] = revenueDefaultWindows();
+        saved[section] =
+          section === "Tushum tahlili"
+            ? revenueDefaultWindows()
+            : carriersDefaultWindows();
       }
       setWindowsBySection(saved);
       setSavedBySection(loadSectionMap(SAVED_KEY));
@@ -626,6 +641,7 @@ export function DashboardScreen() {
 
   return (
     <RevenueProvider>
+      <CarriersProvider>
       <div className="dashboard-bg pointer-events-none fixed inset-0">
         <div className="login-fon absolute inset-0" />
         <div className="bg-night-overlay absolute inset-0 bg-black/25" />
@@ -682,6 +698,7 @@ export function DashboardScreen() {
         onUndo={undo}
         onRedo={redo}
       />
+      </CarriersProvider>
     </RevenueProvider>
   );
 }

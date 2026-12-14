@@ -1,0 +1,622 @@
+[
+    {
+        "no":  1,
+        "seq":  "1",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Köz kasallkilar şifoxonasi Sputnik qörğoni",
+        "routeNum":  "1-yönaliş",
+        "plate":  "85 209 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  2,
+        "seq":  "2",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Köz kasallkilar şifoxonasi Sputnik qörğoni",
+        "routeNum":  "1-yönaliş",
+        "plate":  "85 531 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  3,
+        "seq":  "3",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Köz kasallkilar şifoxonasi Sputnik qörğoni",
+        "routeNum":  "1-yönaliş",
+        "plate":  "85 504 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  4,
+        "seq":  "4",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Köz kasallkilar şifoxonasi Sputnik qörğoni",
+        "routeNum":  "1-yönaliş",
+        "plate":  "85 509 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  5,
+        "seq":  "5",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Köz kasallkilar şifoxonasi Sputnik qörğoni",
+        "routeNum":  "1-yönaliş",
+        "plate":  "85 432 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  6,
+        "seq":  "6",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Köz kasallkilar şifoxonasi Sputnik qörğoni",
+        "routeNum":  "1-yönaliş",
+        "plate":  "85 289 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  7,
+        "seq":  "7",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Köz kasallkilar şifoxonasi Sputnik qörğoni",
+        "routeNum":  "1-yönaliş",
+        "plate":  "85 285 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  8,
+        "seq":  "8",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Köz kasallkilar şifoxonasi Sputnik qörğoni",
+        "routeNum":  "1-yönaliş",
+        "plate":  "85 406 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  9,
+        "seq":  "9",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Köz kasallkilar şifoxonasi Sputnik qörğoni",
+        "routeNum":  "1-yönaliş",
+        "plate":  "85 415 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  10,
+        "seq":  "10",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Köz kasallkilar şifoxonasi Sputnik qörğoni",
+        "routeNum":  "1-yönaliş",
+        "plate":  "85 329 KBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  11,
+        "seq":  "11",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Köz kasallkilar şifoxonasi Sputnik qörğoni",
+        "routeNum":  "1-yönaliş",
+        "plate":  "85 159 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  12,
+        "seq":  "12",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Köz kasallkilar şifoxonasi Sputnik qörğoni",
+        "routeNum":  "1-yönaliş",
+        "plate":  "85 489 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  13,
+        "seq":  "13",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Köz kasallkilar şifoxonasi Sputnik qörğoni",
+        "routeNum":  "1-yönaliş",
+        "plate":  "85 410 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  14,
+        "seq":  "14",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Köz kasallkilar şifoxonasi Sputnik qörğoni",
+        "routeNum":  "1-yönaliş",
+        "plate":  "85 490 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  15,
+        "seq":  "1",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Navoiyazot AJ Şarq avtostansiyasi",
+        "routeNum":  "2-yönaliş",
+        "plate":  "85 460 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  16,
+        "seq":  "2",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Navoiyazot AJ Şarq avtostansiyasi",
+        "routeNum":  "2-yönaliş",
+        "plate":  "85 468 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  17,
+        "seq":  "3",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Navoiyazot AJ Şarq avtostansiyasi",
+        "routeNum":  "2-yönaliş",
+        "plate":  "85 364 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  18,
+        "seq":  "4",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Navoiyazot AJ Şarq avtostansiyasi",
+        "routeNum":  "2-yönaliş",
+        "plate":  "85 291 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  19,
+        "seq":  "5",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Navoiyazot AJ Şarq avtostansiyasi",
+        "routeNum":  "2-yönaliş",
+        "plate":  "85 539 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  20,
+        "seq":  "6",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Navoiyazot AJ Şarq avtostansiyasi",
+        "routeNum":  "2-yönaliş",
+        "plate":  "85 472 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  21,
+        "seq":  "7",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Navoiyazot AJ Şarq avtostansiyasi",
+        "routeNum":  "2-yönaliş",
+        "plate":  "85 568 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  22,
+        "seq":  "8",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Navoiyazot AJ Şarq avtostansiyasi",
+        "routeNum":  "2-yönaliş",
+        "plate":  "85 462 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  23,
+        "seq":  "9",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Navoiyazot AJ Şarq avtostansiyasi",
+        "routeNum":  "2-yönaliş",
+        "plate":  "85 380 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  24,
+        "seq":  "10",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Navoiyazot AJ Şarq avtostansiyasi",
+        "routeNum":  "2-yönaliş",
+        "plate":  "85 527 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  25,
+        "seq":  "11",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Navoiyazot AJ Şarq avtostansiyasi",
+        "routeNum":  "2-yönaliş",
+        "plate":  "85 493 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  26,
+        "seq":  "12",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Navoiyazot AJ Şarq avtostansiyasi",
+        "routeNum":  "2-yönaliş",
+        "plate":  "85 358 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  27,
+        "seq":  "13",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Navoiyazot AJ Şarq avtostansiyasi",
+        "routeNum":  "2-yönaliş",
+        "plate":  "85 486 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  28,
+        "seq":  "14",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Navoiyazot AJ Şarq avtostansiyasi",
+        "routeNum":  "2-yönaliş",
+        "plate":  "85 528 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  29,
+        "seq":  "15",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Navoiyazot AJ Şarq avtostansiyasi",
+        "routeNum":  "2-yönaliş",
+        "plate":  "85 467 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  30,
+        "seq":  "16",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Navoiyazot AJ Şarq avtostansiyasi",
+        "routeNum":  "2-yönaliş",
+        "plate":  "85 346 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  31,
+        "seq":  "1",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Yangiariq MFY Temir yöl vokzali",
+        "routeNum":  "4-yönaliş",
+        "plate":  "85 387 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  32,
+        "seq":  "2",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Yangiariq MFY Temir yöl vokzali",
+        "routeNum":  "4-yönaliş",
+        "plate":  "85 439 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  33,
+        "seq":  "3",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Yangiariq MFY Temir yöl vokzali",
+        "routeNum":  "4-yönaliş",
+        "plate":  "85 389 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  34,
+        "seq":  "4",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Yangiariq MFY Temir yöl vokzali",
+        "routeNum":  "4-yönaliş",
+        "plate":  "85 519 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  35,
+        "seq":  "5",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Yangiariq MFY Temir yöl vokzali",
+        "routeNum":  "4-yönaliş",
+        "plate":  "85 560 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  36,
+        "seq":  "6",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Yangiariq MFY Temir yöl vokzali",
+        "routeNum":  "4-yönaliş",
+        "plate":  "85 276 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  37,
+        "seq":  "7",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Yangiariq MFY Temir yöl vokzali",
+        "routeNum":  "4-yönaliş",
+        "plate":  "85 548 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  38,
+        "seq":  "8",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Yangiariq MFY Temir yöl vokzali",
+        "routeNum":  "4-yönaliş",
+        "plate":  "85 562 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  39,
+        "seq":  "9",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Yangiariq MFY Temir yöl vokzali",
+        "routeNum":  "4-yönaliş",
+        "plate":  "85 369 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  40,
+        "seq":  "10",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Yangiariq MFY Temir yöl vokzali",
+        "routeNum":  "4-yönaliş",
+        "plate":  "85 612 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  41,
+        "seq":  "11",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Yangiariq MFY Temir yöl vokzali",
+        "routeNum":  "4-yönaliş",
+        "plate":  "85 598 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  42,
+        "seq":  "12",
+        "carrier":  "\"NAVŞAHTRANSXIZMAT\" MÇJ",
+        "routeName":  "Yangiariq MFY Temir yöl vokzali",
+        "routeNum":  "4-yönaliş",
+        "plate":  "85 497 LBA",
+        "gps":  null,
+        "model":  "YuTong ZK6890HG"
+    },
+    {
+        "no":  43,
+        "seq":  "1",
+        "carrier":  "\"Axmedov Grand Group\" MÇJ",
+        "routeName":  "Karmana dehqon bozori Avtomobil yöllari boş boşqarmasi",
+        "routeNum":  "3-yönaliş",
+        "plate":  "85 194 LBA",
+        "gps":  null,
+        "model":  "Zhongtong LCK6850HGN"
+    },
+    {
+        "no":  44,
+        "seq":  "2",
+        "carrier":  "\"Axmedov Grand Group\" MÇJ",
+        "routeName":  "Karmana dehqon bozori Avtomobil yöllari boş boşqarmasi",
+        "routeNum":  "3-yönaliş",
+        "plate":  "85 186 LBA",
+        "gps":  null,
+        "model":  "Zhongtong LCK6850HGN"
+    },
+    {
+        "no":  45,
+        "seq":  "3",
+        "carrier":  "\"Axmedov Grand Group\" MÇJ",
+        "routeName":  "Karmana dehqon bozori Avtomobil yöllari boş boşqarmasi",
+        "routeNum":  "3-yönaliş",
+        "plate":  "85 092 LBA",
+        "gps":  null,
+        "model":  "Zhongtong LCK6850HGN"
+    },
+    {
+        "no":  46,
+        "seq":  "4",
+        "carrier":  "\"Axmedov Grand Group\" MÇJ",
+        "routeName":  "Karmana dehqon bozori Avtomobil yöllari boş boşqarmasi",
+        "routeNum":  "3-yönaliş",
+        "plate":  "85 032 LBA",
+        "gps":  null,
+        "model":  "Zhongtong LCK6850HGN"
+    },
+    {
+        "no":  47,
+        "seq":  "5",
+        "carrier":  "\"Axmedov Grand Group\" MÇJ",
+        "routeName":  "Karmana dehqon bozori Avtomobil yöllari boş boşqarmasi",
+        "routeNum":  "3-yönaliş",
+        "plate":  "85 216 LBA",
+        "gps":  null,
+        "model":  "Zhongtong LCK6850HGN"
+    },
+    {
+        "no":  48,
+        "seq":  "6",
+        "carrier":  "\"Axmedov Grand Group\" MÇJ",
+        "routeName":  "Karmana dehqon bozori Avtomobil yöllari boş boşqarmasi",
+        "routeNum":  "3-yönaliş",
+        "plate":  "85 037 LBA",
+        "gps":  null,
+        "model":  "Zhongtong LCK6850HGN"
+    },
+    {
+        "no":  49,
+        "seq":  "7",
+        "carrier":  "\"Axmedov Grand Group\" MÇJ",
+        "routeName":  "Karmana dehqon bozori Avtomobil yöllari boş boşqarmasi",
+        "routeNum":  "3-yönaliş",
+        "plate":  "85 132 LBA",
+        "gps":  null,
+        "model":  "Zhongtong LCK6850HGN"
+    },
+    {
+        "no":  50,
+        "seq":  "8",
+        "carrier":  "\"Axmedov Grand Group\" MÇJ",
+        "routeName":  "Karmana dehqon bozori Avtomobil yöllari boş boşqarmasi",
+        "routeNum":  "3-yönaliş",
+        "plate":  "85 049 LBA",
+        "gps":  null,
+        "model":  "Zhongtong LCK6850HGN"
+    },
+    {
+        "no":  51,
+        "seq":  "9",
+        "carrier":  "\"Axmedov Grand Group\" MÇJ",
+        "routeName":  "Karmana dehqon bozori Avtomobil yöllari boş boşqarmasi",
+        "routeNum":  "3-yönaliş",
+        "plate":  "85 193 LBA",
+        "gps":  null,
+        "model":  "Zhongtong LCK6850HGN"
+    },
+    {
+        "no":  52,
+        "seq":  "10",
+        "carrier":  "\"Axmedov Grand Group\" MÇJ",
+        "routeName":  "Karmana dehqon bozori Avtomobil yöllari boş boşqarmasi",
+        "routeNum":  "3-yönaliş",
+        "plate":  "85 150 LBA",
+        "gps":  null,
+        "model":  "Zhongtong LCK6850HGN"
+    },
+    {
+        "no":  53,
+        "seq":  "11",
+        "carrier":  "\"Axmedov Grand Group\" MÇJ",
+        "routeName":  "Karmana dehqon bozori Avtomobil yöllari boş boşqarmasi",
+        "routeNum":  "3-yönaliş",
+        "plate":  "85 143 LBA",
+        "gps":  null,
+        "model":  "Zhongtong LCK6850HGN"
+    },
+    {
+        "no":  54,
+        "seq":  "12",
+        "carrier":  "\"Axmedov Grand Group\" MÇJ",
+        "routeName":  "Karmana dehqon bozori Avtomobil yöllari boş boşqarmasi",
+        "routeNum":  "3-yönaliş",
+        "plate":  "85 072 LBA",
+        "gps":  null,
+        "model":  "Zhongtong LCK6850HGN"
+    },
+    {
+        "no":  55,
+        "seq":  "1",
+        "carrier":  "\"Navoiy Transport Ekspeditorlik\" MÇJ",
+        "routeName":  "Tinçlik qörğoni Malika avtostansiyasi",
+        "routeNum":  "5-yönaliş",
+        "plate":  "85 221 RAA",
+        "gps":  null,
+        "model":  "Zhongtong LCK6850HGN"
+    },
+    {
+        "no":  56,
+        "seq":  "2",
+        "carrier":  "\"Navoiy Transport Ekspeditorlik\" MÇJ",
+        "routeName":  "Tinçlik qörğoni Malika avtostansiyasi",
+        "routeNum":  "5-yönaliş",
+        "plate":  "85 109 LBA",
+        "gps":  null,
+        "model":  "Zhongtong LCK6850HGN"
+    },
+    {
+        "no":  57,
+        "seq":  "3",
+        "carrier":  "\"Navoiy Transport Ekspeditorlik\" MÇJ",
+        "routeName":  "Tinçlik qörğoni Malika avtostansiyasi",
+        "routeNum":  "5-yönaliş",
+        "plate":  "85 195 LBA",
+        "gps":  null,
+        "model":  "Zhongtong LCK6850HGN"
+    },
+    {
+        "no":  58,
+        "seq":  "4",
+        "carrier":  "\"Navoiy Transport Ekspeditorlik\" MÇJ",
+        "routeName":  "Tinçlik qörğoni Malika avtostansiyasi",
+        "routeNum":  "5-yönaliş",
+        "plate":  "85 081 LBA",
+        "gps":  null,
+        "model":  "Zhongtong LCK6850HGN"
+    },
+    {
+        "no":  59,
+        "seq":  "5",
+        "carrier":  "\"Navoiy Transport Ekspeditorlik\" MÇJ",
+        "routeName":  "Tinçlik qörğoni Malika avtostansiyasi",
+        "routeNum":  "5-yönaliş",
+        "plate":  "85 057 LBA",
+        "gps":  null,
+        "model":  "Zhongtong LCK6850HGN"
+    },
+    {
+        "no":  60,
+        "seq":  "6",
+        "carrier":  "\"Navoiy Transport Ekspeditorlik\" MÇJ",
+        "routeName":  "Tinçlik qörğoni Malika avtostansiyasi",
+        "routeNum":  "5-yönaliş",
+        "plate":  "85 198 LBA",
+        "gps":  null,
+        "model":  "Zhongtong LCK6850HGN"
+    },
+    {
+        "no":  61,
+        "seq":  null,
+        "carrier":  "\"Navoiy Transport Ekspeditorlik\" MÇJ",
+        "routeName":  "Tinçlik qörğoni Malika avtostansiyasi",
+        "routeNum":  "5-yönaliş",
+        "plate":  "60",
+        "gps":  null,
+        "model":  null
+    },
+    {
+        "no":  62,
+        "seq":  null,
+        "carrier":  "\"Navoiy Transport Ekspeditorlik\" MÇJ",
+        "routeName":  "Tinçlik qörğoni Malika avtostansiyasi",
+        "routeNum":  "5-yönaliş",
+        "plate":  null,
+        "gps":  null,
+        "model":  null
+    }
+]

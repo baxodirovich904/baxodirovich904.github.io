@@ -16,6 +16,10 @@ import {
   RevenueWidget,
   type RevenueWidgetId,
 } from "@/components/dashboard/revenue-analysis";
+import {
+  CarriersWidget,
+  type CarriersWidgetId,
+} from "@/components/dashboard/carriers";
 
 export function EditorWindowsLayer({
   windows,
@@ -212,7 +216,13 @@ function WindowItem({
           className={`h-full w-full ${readOnly ? "" : "pointer-events-none select-none"}`}
           style={{ containerType: "size" }}
         >
-          <RevenueWidget widget={item.widget as RevenueWidgetId} />
+          {item.widget.startsWith("car-") ? (
+            <CarriersWidget
+              widget={item.widget.slice(4) as CarriersWidgetId}
+            />
+          ) : (
+            <RevenueWidget widget={item.widget as RevenueWidgetId} />
+          )}
         </div>
       )}
       {nested.length > 0 && (
