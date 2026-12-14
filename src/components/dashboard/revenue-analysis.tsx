@@ -375,16 +375,16 @@ export function revenueDefaultWindows(): EditWindow[] {
   const raw: Array<
     [RevenueWidgetId, string, number, number, number, number, number, number]
   > = [
-    ["dateFrom", "Dan", 0, 0, 150, 0.06, 1658, 40],
-    ["dateTo", "Gacha", 158, 0, 150, 0.06, 1500, 40],
-    ["today", "Bugun", 573, 0, 58, 0.06, 1177, 28],
-    ["yesterday", "Kecha", 481, 0, 80, 0.06, 1247, 28],
-    ["region", "Viloyat", 1720, 0, 88, 0.06, 0, 28],
-    ["apply", "Qöllaş", 318, 0, 154, 0.06, 1336, 28],
-    ["excel", "Excel", 660, 0, 80, 0.06, 1068, 28],
-    ["tableLabels", "Tölov turi", 0, TABLE_Y, 518, TABLE_H, 1290, 28],
-    ["tableCounts", "Sayohatlar", 529, TABLE_Y, 518, TABLE_H, 761, 28],
-    ["tableSums", "Summasi", 1058, TABLE_Y, 750, TABLE_H, 0, 28],
+    ["dateFrom", "Dan", 0, 0, 166, 0.06, 1410, 40],
+    ["dateTo", "Gacha", 175, 0, 174, 0.06, 1227, 40],
+    ["today", "Bugun", 649, 0, 108, 0.06, 819, 28],
+    ["yesterday", "Kecha", 530, 0, 108, 0.06, 938, 28],
+    ["region", "Viloyat", 1468, 0, 108, 0.06, 0, 28],
+    ["apply", "Qöllaş", 358, 0, 160, 0.06, 1058, 28],
+    ["excel", "Excel", 1351, 0, 108, 0.06, 117, 28],
+    ["tableLabels", "Tölov turi", 0, TABLE_Y, 518, TABLE_H, 1058, 28],
+    ["tableCounts", "Sayohatlar", 529, TABLE_Y, 518, TABLE_H, 529, 28],
+    ["tableSums", "Summasi", 1058, TABLE_Y, 518, TABLE_H, 0, 28],
   ];
   return raw.map(([widget, title, x, y, w, h, right, radius]) => ({
     id: `rev-${widget}`,
