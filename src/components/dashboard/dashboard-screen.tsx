@@ -128,24 +128,19 @@ export function DashboardScreen() {
           saveWindowsBySection(saved);
         }
       }
-      const isLocal =
-        window.location.hostname === "localhost" ||
-        window.location.hostname === "127.0.0.1";
       if (
         section === "Tushum tahlili" &&
-        (isLocal || !saved[section] || saved[section].length === 0)
+        (!saved[section] || saved[section].length === 0)
       ) {
-        // localhost da live saytning tartibli joylashuvi ishlatiladi.
+        // Faqat bo'sh bo'lsa standart joylashuv qo'yiladi; saqlangan
+        // o'zgartirishlar hech qachon ustidan yozilmaydi.
         saved[section] = revenueDefaultWindows();
       }
       setWindowsBySection(saved);
       setSavedBySection(loadSectionMap(SAVED_KEY));
       const storedDefaults = loadSectionMap(DEFAULT_KEY);
       Object.entries(saved).forEach(([key, list]) => {
-        if (
-          !storedDefaults[key] ||
-          (isLocal && key === "Tushum tahlili" && list?.length)
-        ) {
+        if (!storedDefaults[key] && list?.length) {
           storedDefaults[key] = list.map((item) => ({ ...item }));
         }
       });
