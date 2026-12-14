@@ -1,22 +1,29 @@
-// Bizning saytimizda ishlaydi: sahifa so'raganda ATTO tekshiruvini boshlaydi
-// va topilgan tokenni sahifaga uzatadi.
+// Bizning saytimizda ishlaydi: sahifa so'raganda ATTO/bm tekshiruvini
+// boshlaydi va topilgan tokenni sahifaga uzatadi.
 (() => {
-  const SOURCE = "bm-atto-extension";
+  const post = (source, type, token) =>
+    window.postMessage({ source, type, token }, window.location.origin);
 
-  // Sahifa «Qöllaş» bosilganda shu hodisani yuboradi.
+  // ATTO tekshiruvi.
   window.addEventListener("bm-atto-open-login", () => {
     chrome.runtime.sendMessage({ type: "open-atto-check" }, () => {
       void chrome.runtime.lastError;
     });
   });
 
-  // Background ATTO dan token olgach shu yerga yuboradi.
+  // bm.dtransport.uz (OneID) tekshiruvi.
+  window.addEventListener("bm-dtransport-open-login", () => {
+    chrome.runtime.sendMessage({ type: "open-bm-check" }, () => {
+      void chrome.runtime.lastError;
+    });
+  });
+
   chrome.runtime.onMessage.addListener((message) => {
     if (message?.type === "atto-token" && message.token) {
-      window.postMessage(
-        { source: SOURCE, type: "atto-token", token: message.token },
-        window.location.origin,
-      );
+      post("bm-atto-extension", "atto-token", message.token);
+    }
+    if (message?.type === "bm-token" && message.token) {
+      post("bm-dtransport-extension", "bm-token", message.token);
     }
   });
 })();

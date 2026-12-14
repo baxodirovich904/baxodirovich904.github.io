@@ -3,17 +3,17 @@
 import {
   createContext,
   useContext,
+  useEffect,
   useMemo,
+  useRef,
   useState,
-  type CSSProperties,
   type ReactNode,
 } from "react";
 import { Download, Search } from "lucide-react";
 import type { EditWindow } from "@/lib/editor-layout";
-import { cn } from "@/lib/cn";
 import data from "../../../public/data/brutto-navoiy.json";
 
-type Row = {
+export type Row = {
   no: number;
   seq: string;
   carrier: string;
@@ -30,19 +30,10 @@ export type CarriersWidgetId =
   | "route"
   | "bus"
   | "excel"
-  | "colNo"
-  | "colSeq"
-  | "colCarrier"
-  | "colRouteName"
-  | "colRouteNum"
-  | "colPlate"
-  | "colGps"
-  | "colModel";
+  | "table";
 
-const rows = data as Row[];
-
-export const ROW_H = 22;
-export const HEAD_H = 26;
+const BM_TOKEN_KEY = "bm-dtransport-token";
+const sampleRows = data as Row[];
 
 type CarriersState = {
   query: string;
@@ -53,9 +44,12 @@ type CarriersState = {
   setRoute: (value: string) => void;
   bus: string;
   setBus: (value: string) => void;
+  rows: Row[];
   filtered: Row[];
   carriers: string[];
   routes: string[];
+  token: string;
+  live: boolean;
 };
 
 const CarriersContext = createContext<CarriersState | null>(null);
@@ -73,14 +67,73 @@ export function CarriersProvider({ children }: { children: ReactNode }) {
   const [carrier, setCarrier] = useState("");
   const [route, setRoute] = useState("");
   const [bus, setBus] = useState("");
+  const [token, setToken] = useState(() => {
+    try {
+      return window.localStorage.getItem(BM_TOKEN_KEY) ?? "";
+    } catch {
+      return "";
+    }
+  });
+  const [rows, setRows] = useState<Row[]>(sampleRows);
+  const [live, setLive] = useState(false);
+  const requested = useRef(false);
+
+  // Kengaytma token uzatadi.
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) {
+        return;
+      }
+      const payload = event.data as {
+        source?: string;
+        type?: string;
+        token?: string;
+      } | null;
+      if (
+        payload?.source !== "bm-dtransport-extension" ||
+        payload.type !== "bm-token" ||
+        typeof payload.token !== "string"
+      ) {
+        return;
+      }
+      const clean = payload.token.trim();
+      if (!clean) {
+        return;
+      }
+      setToken(clean);
+      try {
+        window.localStorage.setItem(BM_TOKEN_KEY, clean);
+      } catch {
+        // storage unavailable
+      }
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
+
+  // Bo'limga kirganda bm.dtransport.uz dan ma'lumot olish uchun tekshiruv.
+  useEffect(() => {
+    if (requested.current) {
+      return;
+    }
+    requested.current = true;
+    const frame = window.requestAnimationFrame(() => {
+      try {
+        window.dispatchEvent(new Event("bm-dtransport-open-login"));
+      } catch {
+        // Kengaytma yo'q bo'lsa hech narsa bo'lmaydi.
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
 
   const carriers = useMemo(
     () => [...new Set(rows.map((row) => row.carrier).filter(Boolean))].sort(),
-    [],
+    [rows],
   );
   const routes = useMemo(
     () => [...new Set(rows.map((row) => row.routeNum).filter(Boolean))].sort(),
-    [],
+    [rows],
   );
 
   const filtered = useMemo(() => {
@@ -104,7 +157,7 @@ export function CarriersProvider({ children }: { children: ReactNode }) {
         .toLowerCase()
         .includes(q);
     });
-  }, [query, carrier, route, bus]);
+  }, [rows, query, carrier, route, bus]);
 
   const value = useMemo<CarriersState>(
     () => ({
@@ -116,11 +169,14 @@ export function CarriersProvider({ children }: { children: ReactNode }) {
       setRoute,
       bus,
       setBus,
+      rows,
       filtered,
       carriers,
       routes,
+      token,
+      live,
     }),
-    [query, carrier, route, bus, filtered, carriers, routes],
+    [query, carrier, route, bus, rows, filtered, carriers, routes, token, live],
   );
 
   return (
@@ -128,20 +184,9 @@ export function CarriersProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** Bo'lim uchun standart oynalar (har ustun alohida oyna). */
+/** Bo'lim uchun standart oynalar. */
 export function carriersDefaultWindows(): EditWindow[] {
   const top = 0.06;
-  const y = 0.0744;
-  const columns: Array<[CarriersWidgetId, string, number, number]> = [
-    ["colNo", "T/r", 0, 60],
-    ["colSeq", "№", 60, 60],
-    ["colCarrier", "Taşuvçi korxona", 120, 280],
-    ["colRouteName", "Yönaliş nomi", 400, 300],
-    ["colRouteNum", "Yönaliş raqami", 700, 150],
-    ["colPlate", "Davlat raqami", 850, 150],
-    ["colGps", "GPS ID", 1000, 120],
-    ["colModel", "Avtobus modeli", 1120, 180],
-  ];
   const buttons: Array<[CarriersWidgetId, string, number, number]> = [
     ["search", "Qidiruv", 0, 170],
     ["carrier", "Taşuvçilar", 180, 190],
@@ -149,7 +194,6 @@ export function carriersDefaultWindows(): EditWindow[] {
     ["bus", "Avtobus raqami", 550, 160],
     ["excel", "Excel", 720, 100],
   ];
-  const totalH = columns.length ? (HEAD_H + rows.length * ROW_H) / 860 : 1;
   return [
     ...buttons.map(([widget, title, x, w]) => ({
       id: `car-${widget}`,
@@ -166,76 +210,26 @@ export function carriersDefaultWindows(): EditWindow[] {
       widget: `car-${widget}`,
       fixedLeft: true,
     })),
-    ...columns.map(([widget, title, x, w]) => ({
-      id: `car-${widget}`,
-      title,
-      x,
-      y,
-      w,
-      h: totalH,
+    {
+      id: "car-table",
+      title: "Avtopark jadvali",
+      x: 0,
+      y: 0.0744,
+      w: 1800,
+      h: 1.75,
       opacity: 0.09,
       radius: 28,
       parentId: null,
-      right: 1800 - x - w,
+      right: 0,
       v: 2,
-      widget: `car-${widget}`,
+      widget: "car-table",
       fixedLeft: true,
-    })),
+    },
   ];
 }
 
 export function migrateCarriersWindows(list: EditWindow[]): EditWindow[] {
   return list.map((item) => ({ ...item }));
-}
-
-function useColumnCell() {
-  const style: CSSProperties = {
-    fontSize: "clamp(8px, 1.6cqh, 14px)",
-    height: ROW_H,
-  };
-  return style;
-}
-
-function Column({ part }: { part: keyof Row | "no" }) {
-  const { filtered } = useCarriers();
-  const cell = useColumnCell();
-  const valueOf = (row: Row) => {
-    const value = row[part as keyof Row];
-    return value === null || value === undefined || value === "" ? "–" : String(value);
-  };
-  return (
-    <div className="flex h-full flex-col overflow-hidden">
-      <div
-        className="flex items-center justify-center px-1 text-center text-[9px] uppercase tracking-wide text-white/40"
-        style={{ height: HEAD_H }}
-      >
-        {part === "no"
-          ? "T/r"
-          : part === "seq"
-            ? "№"
-            : part === "carrier"
-              ? "Taşuvçi"
-              : part === "routeName"
-                ? "Yönaliş nomi"
-                : part === "routeNum"
-                  ? "Raqami"
-                  : part === "plate"
-                    ? "Davlat raqami"
-                    : part === "gps"
-                      ? "GPS ID"
-                      : "Modeli"}
-      </div>
-      {filtered.map((row) => (
-        <div
-          key={row.no}
-          className="flex items-center justify-center px-1 text-center text-white/90"
-          style={cell}
-        >
-          <span className="truncate">{valueOf(row)}</span>
-        </div>
-      ))}
-    </div>
-  );
 }
 
 function SearchWidget() {
@@ -299,9 +293,119 @@ function BusWidget() {
   );
 }
 
+/** Excel kabi birlashtirilgan katakli jadval (bitta oyna ichida). */
+function MergedTable() {
+  const { filtered } = useCarriers();
+
+  const spans = useMemo(() => {
+    const carrier = new Array(filtered.length).fill(0);
+    const routeName = new Array(filtered.length).fill(0);
+    const routeNum = new Array(filtered.length).fill(0);
+    let i = 0;
+    while (i < filtered.length) {
+      let j = i;
+      while (
+        j < filtered.length &&
+        filtered[j].carrier === filtered[i].carrier
+      ) {
+        j++;
+      }
+      carrier[i] = j - i;
+      i = j;
+    }
+    i = 0;
+    while (i < filtered.length) {
+      let j = i;
+      const key = `${filtered[i].carrier}|${filtered[i].routeName}|${filtered[i].routeNum}`;
+      while (
+        j < filtered.length &&
+        `${filtered[j].carrier}|${filtered[j].routeName}|${filtered[j].routeNum}` === key
+      ) {
+        j++;
+      }
+      routeName[i] = j - i;
+      routeNum[i] = j - i;
+      i = j;
+    }
+    return { carrier, routeName, routeNum };
+  }, [filtered]);
+
+  const cell =
+    "border border-white/10 px-1 py-0.5 text-center align-middle";
+  const value = (v: string | null | undefined) =>
+    v === null || v === undefined || v === "" ? "" : v;
+
+  return (
+    <div className="flex h-full flex-col overflow-hidden px-1">
+      <div className="min-h-0 flex-1 overflow-auto">
+        <table
+          className="w-full table-fixed border-collapse text-white/90"
+          style={{ fontSize: "clamp(8px, 1.5cqh, 13px)" }}
+        >
+          <colgroup>
+            <col style={{ width: 44 }} />
+            <col style={{ width: 44 }} />
+            <col style={{ width: 230 }} />
+            <col style={{ width: 260 }} />
+            <col style={{ width: 110 }} />
+            <col style={{ width: 120 }} />
+            <col style={{ width: 90 }} />
+            <col style={{ width: 150 }} />
+          </colgroup>
+          <thead className="sticky top-0 z-10 bg-[#0b1018]/95 text-[10px] uppercase tracking-wide text-white/50">
+            <tr>
+              <th className={cell}>T/r</th>
+              <th className={cell}>№</th>
+              <th className={cell}>Taşuvçi korxona nomi</th>
+              <th className={cell}>Yönaliş nomi</th>
+              <th className={cell}>Yönaliş raqami</th>
+              <th className={cell}>Avtobus davlat raqami</th>
+              <th className={cell}>GPS ID</th>
+              <th className={cell}>Avtobus modeli</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.map((row, i) => (
+              <tr key={row.no} className="h-[24px]">
+                <td className={cell}>{i + 1}</td>
+                <td className={cell}>{row.seq}</td>
+                {spans.carrier[i] > 0 && (
+                  <td className={cell} rowSpan={spans.carrier[i]}>
+                    {row.carrier}
+                  </td>
+                )}
+                {spans.routeName[i] > 0 && (
+                  <td className={cell} rowSpan={spans.routeName[i]}>
+                    {row.routeName}
+                  </td>
+                )}
+                {spans.routeNum[i] > 0 && (
+                  <td className={cell} rowSpan={spans.routeNum[i]}>
+                    {row.routeNum}
+                  </td>
+                )}
+                <td className={cell}>{value(row.plate)}</td>
+                <td className={cell}>{value(row.gps)}</td>
+                <td className={cell}>{value(row.model)}</td>
+              </tr>
+            ))}
+            {filtered.length === 0 && (
+              <tr>
+                <td className={cell} colSpan={8}>
+                  Maʼlumot yoʼq
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
 export function CarriersWidget({ widget }: { widget: CarriersWidgetId }) {
-  const { carriers, routes } = useCarriers();
-  const { carrier, setCarrier, route, setRoute } = useCarriers();
+  const { carriers, routes, carrier, setCarrier, route, setRoute } =
+    useCarriers();
   switch (widget) {
     case "search":
       return <SearchWidget />;
@@ -331,29 +435,13 @@ export function CarriersWidget({ widget }: { widget: CarriersWidgetId }) {
           data-no-drag="1"
           href="/data/brutto-shartnoma-navoiy.xlsx"
           download="Brutto-Shartnoma Navoiy.xlsx"
-          className={cn(
-            "flex h-full w-full items-center justify-center gap-1 text-xs transition hover:bg-white/15",
-          )}
+          className="flex h-full w-full items-center justify-center gap-1 text-xs transition hover:bg-white/15"
         >
           <Download className="size-3" /> Excel
         </a>
       );
-    case "colNo":
-      return <Column part="no" />;
-    case "colSeq":
-      return <Column part="seq" />;
-    case "colCarrier":
-      return <Column part="carrier" />;
-    case "colRouteName":
-      return <Column part="routeName" />;
-    case "colRouteNum":
-      return <Column part="routeNum" />;
-    case "colPlate":
-      return <Column part="plate" />;
-    case "colGps":
-      return <Column part="gps" />;
-    case "colModel":
-      return <Column part="model" />;
+    case "table":
+      return <MergedTable />;
     default:
       return null;
   }

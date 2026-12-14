@@ -1,66 +1,85 @@
-// ATTO tabini boshqaradi: ochadi, tekshiradi, tokenni bizning sahifaga uzatadi.
+// ATTO va bm.dtransport.uz tablarini boshqaradi: ochadi, tekshiradi,
+// tokenni bizning sahifaga uzatadi.
 let attoTabId = null;
-let targetTabId = null;
+let attoTargetTabId = null;
+let bmTabId = null;
+let bmTargetTabId = null;
 
-const closeAttoTab = () => {
-  if (attoTabId !== null) {
-    const closing = attoTabId;
-    attoTabId = null;
-    chrome.tabs.remove(closing);
+const closeTab = (id) => {
+  if (id !== null) {
+    chrome.tabs.remove(id);
   }
 };
 
-const deliver = (token) => {
-  if (!targetTabId || !token) {
+const deliver = (target, type, token) => {
+  if (!target || !token) {
     return;
   }
-  chrome.tabs.sendMessage(
-    targetTabId,
-    { type: "atto-token", token },
-    () => chrome.runtime.lastError,
-  );
+  chrome.tabs.sendMessage(target, { type, token }, () => chrome.runtime.lastError);
 };
 
-const openAttoTab = () => {
-  if (attoTabId !== null) {
-    chrome.tabs.get(attoTabId, () => {
+// Tab mavjud bo'lmasa qayta ochadi.
+const openTab = (current, url, set) => {
+  if (current !== null) {
+    chrome.tabs.get(current, () => {
       if (chrome.runtime.lastError) {
-        attoTabId = null;
-        openAttoTab();
+        set(null);
+        openTab(null, url, set);
       }
     });
     return;
   }
-  chrome.tabs.create(
-    { url: "https://dashboard.atto.uz/", active: false },
-    (tab) => {
-      attoTabId = tab.id;
-    },
-  );
+  chrome.tabs.create({ url, active: false }, (tab) => set(tab.id));
 };
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
-  // Saytimizdagi «Qöllaş» tekshirishni so'raydi.
+  const senderTab = sender.tab && sender.tab.id;
+
+  // ---- ATTO ----
   if (message?.type === "open-atto-check") {
-    targetTabId = sender.tab && sender.tab.id;
-    openAttoTab();
+    attoTargetTabId = senderTab;
+    openTab(attoTabId, "https://dashboard.atto.uz/", (id) => {
+      attoTabId = id;
+    });
     respond({ ok: true });
     return false;
   }
-
-  // ATTO sahifasidagi skript token topdi.
   if (message?.type === "atto-token-found") {
-    deliver(message.token);
-    closeAttoTab();
+    deliver(attoTargetTabId, "atto-token", message.token);
+    closeTab(attoTabId);
+    attoTabId = null;
+    respond({ ok: true });
+    return false;
+  }
+  if (message?.type === "atto-needs-login") {
+    if (senderTab) {
+      attoTabId = senderTab;
+      chrome.tabs.update(senderTab, { active: true });
+    }
     respond({ ok: true });
     return false;
   }
 
-  // ATTO ga kirish kerak: foydalanuvchini shu tabga o'tkazamiz.
-  if (message?.type === "atto-needs-login") {
-    if (sender.tab && sender.tab.id) {
-      attoTabId = sender.tab.id;
-      chrome.tabs.update(sender.tab.id, { active: true });
+  // ---- bm.dtransport.uz ----
+  if (message?.type === "open-bm-check") {
+    bmTargetTabId = senderTab;
+    openTab(bmTabId, "https://bm.dtransport.uz/", (id) => {
+      bmTabId = id;
+    });
+    respond({ ok: true });
+    return false;
+  }
+  if (message?.type === "bm-token-found") {
+    deliver(bmTargetTabId, "bm-token", message.token);
+    closeTab(bmTabId);
+    bmTabId = null;
+    respond({ ok: true });
+    return false;
+  }
+  if (message?.type === "bm-needs-login") {
+    if (senderTab) {
+      bmTabId = senderTab;
+      chrome.tabs.update(senderTab, { active: true });
     }
     respond({ ok: true });
     return false;
@@ -72,5 +91,8 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
 chrome.tabs.onRemoved.addListener((tabId) => {
   if (tabId === attoTabId) {
     attoTabId = null;
+  }
+  if (tabId === bmTabId) {
+    bmTabId = null;
   }
 });

@@ -6,6 +6,8 @@
   "permissions": ["tabs", "storage"],
   "host_permissions": [
     "https://*.atto.uz/*",
+    "https://bm.dtransport.uz/*",
+    "https://bmapi.dtransport.uz/*",
     "https://baxodirovich904.github.io/*",
     "http://localhost:3000/*"
   ],
@@ -24,6 +26,11 @@
     {
       "matches": ["https://dashboard.atto.uz/*"],
       "js": ["atto.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://bm.dtransport.uz/*"],
+      "js": ["bm.js"],
       "run_at": "document_idle"
     }
   ]
