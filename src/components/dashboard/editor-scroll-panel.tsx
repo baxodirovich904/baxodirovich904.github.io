@@ -11,14 +11,18 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 export function EditorScrollPanel({
   editor,
   size,
+  minWidth = 0,
 }: {
   editor: EditorPanelProps;
   size: { w: number; h: number };
+  /** Maydonning eng kam kengligi: tor ekranda gorizontal scroll beradi. */
+  minWidth?: number;
 }) {
+  const bounds = { w: Math.max(size.w, minWidth), h: size.h };
   const bottom = editor.windows
     .filter((item) => item.parentId === null && !item.pinned && !item.autoHeight)
-    .reduce((max, item) => Math.max(max, (item.y + item.h) * size.h), 0);
-  const contentH = bottom > size.h + 1 ? Math.ceil(bottom) + 16 : size.h;
+    .reduce((max, item) => Math.max(max, (item.y + item.h) * bounds.h), 0);
+  const contentH = bottom > bounds.h + 1 ? Math.ceil(bottom) + 16 : bounds.h;
 
   const layerProps = {
     windows: editor.windows,
@@ -28,7 +32,7 @@ export function EditorScrollPanel({
     onActivate: editor.onActivate,
     onMove: editor.onMove,
     onClearParent: editor.onClearParent,
-    bounds: size,
+    bounds,
     showTitles: editor.showTitles,
     readOnly: editor.readOnly,
     motion: editor.motion,
@@ -39,7 +43,10 @@ export function EditorScrollPanel({
       {/* Qotirilgan oynalar scroll qatlamidan tashqarida turadi. */}
       <EditorWindowsLayer {...layerProps} limitH={contentH} pinnedOnly />
       <ScrollArea className="absolute inset-0" barClassName="right-1.5">
-        <div className="relative" style={{ height: contentH }}>
+        <div
+          className="relative"
+          style={{ height: contentH, width: bounds.w }}
+        >
           <EditorWindowsLayer {...layerProps} limitH={contentH} />
         </div>
       </ScrollArea>

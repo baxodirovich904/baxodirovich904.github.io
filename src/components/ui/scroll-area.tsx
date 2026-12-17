@@ -130,7 +130,7 @@ export function ScrollArea({
       <div
         ref={viewport}
         className={cn(
-          "no-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain",
+          "no-scrollbar min-h-0 flex-1 overflow-auto overscroll-contain",
           viewportClassName,
         )}
       >

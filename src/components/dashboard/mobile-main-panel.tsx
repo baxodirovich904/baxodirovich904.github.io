@@ -36,7 +36,9 @@ export function MobileMainPanel(
       className="fixed left-3 right-3 top-3 z-40 overflow-hidden lg:hidden"
       style={{ bottom: "calc(var(--dock-height, 60px) + 24px)" }}
     >
-      {editor.active && <EditorScrollPanel editor={editor} size={size} />}
+      {editor.active && (
+        <EditorScrollPanel editor={editor} size={size} minWidth={1100} />
+      )}
     </section>
   );
 }
