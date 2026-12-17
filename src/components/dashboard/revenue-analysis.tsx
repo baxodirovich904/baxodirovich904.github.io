@@ -13,6 +13,7 @@ import {
 } from "react";
 import { Download } from "lucide-react";
 import type { EditWindow } from "@/lib/editor-layout";
+import { useNarrow } from "@/lib/use-narrow";
 import { cn } from "@/lib/cn";
 
 type Pair = { count: number; sum: number };
@@ -477,6 +478,7 @@ function useTotal() {
 
 function ColumnWidget({ part }: { part: "labels" | "counts" | "sums" }) {
   const { rows, loading } = useRevenue();
+  const narrow = useNarrow();
   const total = useTotal();
   const head = part === "labels" ? "Tölov turi" : part === "counts" ? "Sayohatlar" : "Summasi";
 
@@ -487,6 +489,31 @@ function ColumnWidget({ part }: { part: "labels" | "counts" | "sums" }) {
 
   const cell = "flex flex-1 items-center justify-center px-1 text-center";
   const size: CSSProperties = { fontSize: "clamp(9px, 2.6cqh, 20px)" };
+
+  // Tor ekranda har bir yozuv kartochka bo'lib chiqadi.
+  if (narrow) {
+    return (
+      <div className="flex h-full flex-col gap-1 overflow-auto p-1 text-[11px]">
+        {rows.map((row) => (
+          <div
+            key={row.key}
+            className="flex items-center justify-between gap-2 rounded-lg bg-white/[0.06] px-2 py-1"
+          >
+            <span className="truncate text-white/60">
+              {part === "labels" ? row.label : row.label}
+            </span>
+            {part !== "labels" && (
+              <span className="shrink-0 text-white/90">{valueOf(row)}</span>
+            )}
+          </div>
+        ))}
+        <div className="flex items-center justify-between gap-2 rounded-lg bg-white/10 px-2 py-1 font-bold">
+          <span>Umumiy</span>
+          {part !== "labels" && <span>{totalOf()}</span>}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="relative flex h-full flex-col overflow-hidden">

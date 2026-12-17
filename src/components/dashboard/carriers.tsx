@@ -12,6 +12,7 @@ import {
 } from "react";
 import { Download, Search } from "lucide-react";
 import type { EditWindow } from "@/lib/editor-layout";
+import { useNarrow } from "@/lib/use-narrow";
 import data from "../../../public/data/brutto-navoiy.json";
 
 export type Row = {
@@ -441,6 +442,7 @@ function BusWidget() {
 /** Excel kabi birlashtirilgan katakli jadval (bitta oyna ichida). */
 function MergedTable() {
   const { filtered } = useCarriers();
+  const narrow = useNarrow();
 
   const spans = useMemo(() => {
     const carrier = new Array(filtered.length).fill(0);
@@ -479,6 +481,34 @@ function MergedTable() {
     "border border-white/10 px-1 py-0.5 text-center align-middle";
   const value = (v: string | null | undefined) =>
     v === null || v === undefined || v === "" ? "" : v;
+
+  // Tor ekranda: har bir avtobus kartochka ko'rinishida.
+  if (narrow) {
+    return (
+      <div className="flex flex-col gap-1 p-1 text-[11px]">
+        {filtered.map((row) => (
+          <div key={row.no} className="rounded-lg bg-white/[0.06] p-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-semibold text-white/90">
+                {value(row.plate) || "–"}
+              </span>
+              <span className="shrink-0 text-white/50">{row.routeNum}</span>
+            </div>
+            <div className="truncate text-white/60">{row.carrier}</div>
+            <div className="truncate text-white/50">{row.routeName}</div>
+            <div className="text-white/40">
+              {row.model}
+              {row.gps ? ` · GPS ${row.gps}` : ""}
+            </div>
+          </div>
+        ))}
+        <div className="flex items-center justify-between rounded-lg bg-white/10 p-2 font-semibold">
+          <span>JAMI AVTOBUSLAR SONI:</span>
+          <span>{filtered.length}</span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full">
