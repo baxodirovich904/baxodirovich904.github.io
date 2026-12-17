@@ -86,6 +86,25 @@ export function EditorWindowsLayer({
       onClick={onClearParent}
     >
       {rendered.map((item, index) => renderItem(item, index, pinnedOnly))}
+      {/* Qotirilgan qism ostidan o'tayotgan jadval xiralashib yo'qoladi. */}
+      {pinnedOnly && rendered.length > 0 && (
+        <div
+          className="pointer-events-none absolute inset-x-0"
+          style={{
+            top: rendered.reduce(
+              (max, item) => Math.max(max, (item.y + item.h) * bounds.h),
+              0,
+            ),
+            height: 52,
+            backdropFilter: "blur(8px)",
+            WebkitBackdropFilter: "blur(8px)",
+            maskImage:
+              "linear-gradient(to bottom, rgba(0,0,0,1), rgba(0,0,0,0))",
+            WebkitMaskImage:
+              "linear-gradient(to bottom, rgba(0,0,0,1), rgba(0,0,0,0))",
+          }}
+        />
+      )}
     </div>
   );
 }

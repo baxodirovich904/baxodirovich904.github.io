@@ -231,7 +231,7 @@ export function carriersDefaultWindows(): EditWindow[] {
       id: "car-tableHead",
       title: "Jadval sarlavhasi",
       x: 0,
-      y: 0.06,
+      y: 0.0665,
       w: 1800,
       h: 0.0302,
       opacity: 0.09,
@@ -247,7 +247,7 @@ export function carriersDefaultWindows(): EditWindow[] {
       id: "car-table",
       title: "Avtopark jadvali",
       x: 0,
-      y: 0.0902,
+      y: 0.0967,
       w: 1800,
       h: 1.75,
       opacity: 0.09,
@@ -308,12 +308,17 @@ export function migrateCarriersWindows(list: EditWindow[]): EditWindow[] {
   const table = filtered.find((item) => item.widget === "car-table");
   if (table) {
     table.autoHeight = true;
-    if (!filtered.some((item) => item.widget === "car-tableHead")) {
-      filtered.push({
+    const toolbarBottom = filtered
+      .filter((item) => pinnedWidgets.has(item.widget ?? ""))
+      .reduce((max, item) => Math.max(max, item.y + item.h), 0.06);
+    const headY = toolbarBottom + 0.0065;
+    let head = filtered.find((item) => item.widget === "car-tableHead");
+    if (!head) {
+      head = {
         id: "car-tableHead",
         title: "Jadval sarlavhasi",
         x: table.x,
-        y: Math.max(0.06, table.y - 0.03),
+        y: headY,
         w: table.w,
         h: 0.0302,
         opacity: table.opacity,
@@ -324,7 +329,15 @@ export function migrateCarriersWindows(list: EditWindow[]): EditWindow[] {
         widget: "car-tableHead",
         fixedLeft: true,
         pinned: true,
-      });
+      };
+      filtered.push(head);
+    }
+    // Sarlavha tugmalarga yopishib qolmasin, jadval sarlavha ostidan boshlansin.
+    if (head.y < headY) {
+      head.y = headY;
+    }
+    if (table.y < head.y + head.h) {
+      table.y = head.y + head.h;
     }
   }
   return filtered;
