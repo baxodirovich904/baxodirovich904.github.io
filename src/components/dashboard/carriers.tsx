@@ -420,7 +420,7 @@ function MergedTable() {
               <col key={i} style={{ width }} />
             ))}
           </colgroup>
-          <thead className="sticky top-0 z-10 bg-white/[0.04] text-[10px] uppercase tracking-wide text-white/50 backdrop-blur-md">
+          <thead className="sticky top-0 z-10 bg-[#0b1018]/75 text-[10px] uppercase tracking-wide text-white/75 backdrop-blur-xl">
             <tr>
               {COL_TITLES.map((title) => (
                 <th key={title} className={cell}>
@@ -462,7 +462,7 @@ function MergedTable() {
               </tr>
             )}
           </tbody>
-          <tfoot className="sticky bottom-0 z-10 bg-white/[0.04] font-semibold backdrop-blur-md">
+          <tfoot className="sticky bottom-0 z-10 bg-[#0b1018]/75 font-semibold backdrop-blur-xl">
             <tr>
               <td className={cell} colSpan={5}>
                 JAMI AVTOBUSLAR SONI:
