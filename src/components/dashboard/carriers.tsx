@@ -426,6 +426,16 @@ function MergedTable() {
               </tr>
             )}
           </tbody>
+          <tfoot className="sticky bottom-0 bg-[#0b1018]/90 font-semibold">
+            <tr>
+              <td className={cell} colSpan={5}>
+                JAMI AVTOBUSLAR SONI:
+              </td>
+              <td className={cell} colSpan={3}>
+                {filtered.length}
+              </td>
+            </tr>
+          </tfoot>
         </table>
       </div>
     </div>

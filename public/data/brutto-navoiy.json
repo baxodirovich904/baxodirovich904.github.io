@@ -598,25 +598,5 @@
         "plate":  "85 198 LBA",
         "gps":  null,
         "model":  "Zhongtong LCK6850HGN"
-    },
-    {
-        "no":  61,
-        "seq":  null,
-        "carrier":  "\"Navoiy Transport Ekspeditorlik\" MÇJ",
-        "routeName":  "Tinçlik qörğoni Malika avtostansiyasi",
-        "routeNum":  "5-yönaliş",
-        "plate":  "60",
-        "gps":  null,
-        "model":  null
-    },
-    {
-        "no":  62,
-        "seq":  null,
-        "carrier":  "\"Navoiy Transport Ekspeditorlik\" MÇJ",
-        "routeName":  "Tinçlik qörğoni Malika avtostansiyasi",
-        "routeNum":  "5-yönaliş",
-        "plate":  null,
-        "gps":  null,
-        "model":  null
     }
 ]
