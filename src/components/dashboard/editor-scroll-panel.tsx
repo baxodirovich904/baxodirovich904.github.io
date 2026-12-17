@@ -16,28 +16,33 @@ export function EditorScrollPanel({
   size: { w: number; h: number };
 }) {
   const bottom = editor.windows
-    .filter((item) => item.parentId === null)
+    .filter((item) => item.parentId === null && !item.pinned)
     .reduce((max, item) => Math.max(max, (item.y + item.h) * size.h), 0);
   const contentH = bottom > size.h + 1 ? Math.ceil(bottom) + 16 : size.h;
 
+  const layerProps = {
+    windows: editor.windows,
+    parentId: editor.parentId,
+    selectedId: editor.selectedId,
+    onSelect: editor.onSelect,
+    onActivate: editor.onActivate,
+    onMove: editor.onMove,
+    onClearParent: editor.onClearParent,
+    bounds: size,
+    showTitles: editor.showTitles,
+    readOnly: editor.readOnly,
+    motion: editor.motion,
+  };
+
   return (
-    <ScrollArea className="absolute inset-0" barClassName="right-1.5">
-      <div className="relative" style={{ height: contentH }}>
-        <EditorWindowsLayer
-          windows={editor.windows}
-          parentId={editor.parentId}
-          selectedId={editor.selectedId}
-          onSelect={editor.onSelect}
-          onActivate={editor.onActivate}
-          onMove={editor.onMove}
-          onClearParent={editor.onClearParent}
-          bounds={size}
-          limitH={contentH}
-          showTitles={editor.showTitles}
-          readOnly={editor.readOnly}
-          motion={editor.motion}
-        />
-      </div>
-    </ScrollArea>
+    <>
+      {/* Qotirilgan oynalar scroll qatlamidan tashqarida turadi. */}
+      <EditorWindowsLayer {...layerProps} limitH={contentH} pinnedOnly />
+      <ScrollArea className="absolute inset-0" barClassName="right-1.5">
+        <div className="relative" style={{ height: contentH }}>
+          <EditorWindowsLayer {...layerProps} limitH={contentH} />
+        </div>
+      </ScrollArea>
+    </>
   );
 }

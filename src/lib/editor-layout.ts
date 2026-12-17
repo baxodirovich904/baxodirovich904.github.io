@@ -14,6 +14,10 @@
   v?: number;
   /** Bo'lim ichidagi maxsus boshqaruv elementi (tushum tahlili kabi). */
   widget?: string;
+  /** Oyna sahifa bilan birga aylanmaydi (yuqorida qotib turadi). */
+  pinned?: boolean;
+  /** Balandlik mazmun bo'yicha (jadval o'lchamiga moslashadi). */
+  autoHeight?: boolean;
   /** Chapga bog'langan oyna: kengligi piksel, o'ng qirraga bog'lanmaydi. */
   fixedLeft?: boolean;
 };

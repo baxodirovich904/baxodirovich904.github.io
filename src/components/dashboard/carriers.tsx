@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { Download, Search } from "lucide-react";
+import { cn } from "@/lib/cn";
 import type { EditWindow } from "@/lib/editor-layout";
 import data from "../../../public/data/brutto-navoiy.json";
 
@@ -30,10 +31,25 @@ export type CarriersWidgetId =
   | "route"
   | "bus"
   | "excel"
+  | "tableHead"
   | "table";
 
 const BM_TOKEN_KEY = "bm-dtransport-token";
 const sampleRows = data as Row[];
+
+// Jadval ustunlari eni (barcha oynalarda bir xil).
+export const COL_W = [44, 44, 230, 260, 110, 120, 90, 150];
+export const TOTAL_W = COL_W.reduce((sum, width) => sum + width, 0);
+const COL_TITLES = [
+  "T/r",
+  "№",
+  "Taşuvçi korxona nomi",
+  "Yönaliş nomi",
+  "Yönaliş raqami",
+  "Avtobus davlat raqami",
+  "GPS ID",
+  "Avtobus modeli",
+];
 
 type CarriersState = {
   query: string;
@@ -209,12 +225,29 @@ export function carriersDefaultWindows(): EditWindow[] {
       v: 2,
       widget: `car-${widget}`,
       fixedLeft: true,
+      pinned: true,
     })),
+    {
+      id: "car-tableHead",
+      title: "Jadval sarlavhasi",
+      x: 0,
+      y: 0.06,
+      w: 1800,
+      h: 0.0302,
+      opacity: 0.09,
+      radius: 28,
+      parentId: null,
+      right: 0,
+      v: 2,
+      widget: "car-tableHead",
+      fixedLeft: true,
+      pinned: true,
+    },
     {
       id: "car-table",
       title: "Avtopark jadvali",
       x: 0,
-      y: 0.0744,
+      y: 0.0902,
       w: 1800,
       h: 1.75,
       opacity: 0.09,
@@ -224,41 +257,77 @@ export function carriersDefaultWindows(): EditWindow[] {
       v: 2,
       widget: "car-table",
       fixedLeft: true,
+      autoHeight: true,
     },
   ];
 }
 
 export function migrateCarriersWindows(list: EditWindow[]): EditWindow[] {
   const items = list.map((item) => ({ ...item }));
-  // Eski ko'rinishda jadval 8 ta alohida ustun oynasi edi: hozir bitta
-  // birlashtirilgan jadval oynasi ishlatiladi.
+  const pinnedWidgets = new Set([
+    "car-search",
+    "car-carrier",
+    "car-route",
+    "car-bus",
+    "car-excel",
+  ]);
+  // Tepadagi tugma oynalari qotiriladi.
+  items.forEach((item) => {
+    if (pinnedWidgets.has(item.widget ?? "")) {
+      item.pinned = true;
+    }
+  });
+
+  // Eski ko'rinishda jadval 8 ta alohida ustun oynasi edi.
   const columns = items.filter((item) => /^car-col/.test(item.widget ?? ""));
-  if (columns.length === 0) {
-    return items;
+  const base = columns[0];
+  const filtered = items.filter((item) => !/^car-col/.test(item.widget ?? ""));
+  if (columns.length > 0) {
+    const left = Math.min(...columns.map((item) => item.x));
+    const top = Math.min(...columns.map((item) => item.y));
+    const right = Math.max(...columns.map((item) => item.x + item.w));
+    filtered.push({
+      id: "car-table",
+      title: "Avtopark jadvali",
+      x: left,
+      y: top + 0.03,
+      w: Math.max(400, right - left),
+      h: 1.75,
+      opacity: base.opacity ?? 0.09,
+      radius: base.radius ?? 28,
+      parentId: null,
+      right: Math.max(0, 1800 - right),
+      v: 2,
+      widget: "car-table",
+      fixedLeft: true,
+      autoHeight: true,
+    });
   }
-  const left = Math.min(...columns.map((item) => item.x));
-  const top = Math.min(...columns.map((item) => item.y));
-  const right = Math.max(...columns.map((item) => item.x + item.w));
-  const height = Math.max(...columns.map((item) => item.h), 1.75);
-  const table: EditWindow = {
-    id: "car-table",
-    title: "Avtopark jadvali",
-    x: left,
-    y: top,
-    w: Math.max(400, right - left),
-    h: height,
-    opacity: columns[0].opacity ?? 0.09,
-    radius: columns[0].radius ?? 28,
-    parentId: null,
-    right: Math.max(0, 1800 - right),
-    v: 2,
-    widget: "car-table",
-    fixedLeft: true,
-  };
-  return [
-    ...items.filter((item) => !/^car-col/.test(item.widget ?? "")),
-    table,
-  ];
+
+  // Sarlavha qatori alohida qotirilgan oyna bo'lishi kerak.
+  const table = filtered.find((item) => item.widget === "car-table");
+  if (table) {
+    table.autoHeight = true;
+    if (!filtered.some((item) => item.widget === "car-tableHead")) {
+      filtered.push({
+        id: "car-tableHead",
+        title: "Jadval sarlavhasi",
+        x: table.x,
+        y: Math.max(0.06, table.y - 0.03),
+        w: table.w,
+        h: 0.0302,
+        opacity: table.opacity,
+        radius: table.radius,
+        parentId: null,
+        right: table.right,
+        v: 2,
+        widget: "car-tableHead",
+        fixedLeft: true,
+        pinned: true,
+      });
+    }
+  }
+  return filtered;
 }
 
 function SearchWidget() {
@@ -322,6 +391,29 @@ function BusWidget() {
   );
 }
 
+/** Jadval sarlavhasi: qotirilgan alohida oyna. */
+function TableHead() {
+  const cell = "border border-white/10 px-1 text-center align-middle";
+  return (
+    <div className="flex h-full items-center px-1">
+      <div
+        className="flex text-[10px] uppercase tracking-wide text-white/50"
+        style={{ width: TOTAL_W }}
+      >
+        {COL_TITLES.map((title, i) => (
+          <div
+            key={title}
+            className={cn(cell, "flex h-[24px] items-center justify-center")}
+            style={{ width: COL_W[i] }}
+          >
+            <span className="truncate">{title}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** Excel kabi birlashtirilgan katakli jadval (bitta oyna ichida). */
 function MergedTable() {
   const { filtered } = useCarriers();
@@ -365,34 +457,17 @@ function MergedTable() {
     v === null || v === undefined || v === "" ? "" : v;
 
   return (
-    <div className="flex h-full flex-col overflow-hidden px-1">
-      <div className="min-h-0 flex-1 overflow-auto">
+    <div className="w-full px-1">
+      <div className="overflow-hidden">
         <table
-          className="w-full table-fixed border-collapse text-white/90"
-          style={{ fontSize: "clamp(8px, 1.5cqh, 13px)" }}
+          className="table-fixed border-collapse text-white/90"
+          style={{ width: TOTAL_W, fontSize: "clamp(8px, 1.1cqw, 12px)" }}
         >
           <colgroup>
-            <col style={{ width: 44 }} />
-            <col style={{ width: 44 }} />
-            <col style={{ width: 230 }} />
-            <col style={{ width: 260 }} />
-            <col style={{ width: 110 }} />
-            <col style={{ width: 120 }} />
-            <col style={{ width: 90 }} />
-            <col style={{ width: 150 }} />
+            {COL_W.map((width, i) => (
+              <col key={i} style={{ width }} />
+            ))}
           </colgroup>
-          <thead className="sticky top-0 z-10 bg-[#0b1018]/95 text-[10px] uppercase tracking-wide text-white/50">
-            <tr>
-              <th className={cell}>T/r</th>
-              <th className={cell}>№</th>
-              <th className={cell}>Taşuvçi korxona nomi</th>
-              <th className={cell}>Yönaliş nomi</th>
-              <th className={cell}>Yönaliş raqami</th>
-              <th className={cell}>Avtobus davlat raqami</th>
-              <th className={cell}>GPS ID</th>
-              <th className={cell}>Avtobus modeli</th>
-            </tr>
-          </thead>
           <tbody>
             {filtered.map((row, i) => (
               <tr key={row.no} className="h-[24px]">
@@ -426,7 +501,7 @@ function MergedTable() {
               </tr>
             )}
           </tbody>
-          <tfoot className="sticky bottom-0 bg-[#0b1018]/90 font-semibold">
+          <tfoot className="font-semibold">
             <tr>
               <td className={cell} colSpan={5}>
                 JAMI AVTOBUSLAR SONI:
@@ -479,6 +554,8 @@ export function CarriersWidget({ widget }: { widget: CarriersWidgetId }) {
           <Download className="size-3" /> Excel
         </a>
       );
+    case "tableHead":
+      return <TableHead />;
     case "table":
       return <MergedTable />;
     default:

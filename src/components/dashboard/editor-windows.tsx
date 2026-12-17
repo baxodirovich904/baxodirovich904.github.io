@@ -12,6 +12,7 @@ import {
   toPxRect,
   type EditWindow,
 } from "@/lib/editor-layout";
+import { cn } from "@/lib/cn";
 import {
   RevenueWidget,
   type RevenueWidgetId,
@@ -34,6 +35,7 @@ export function EditorWindowsLayer({
   showTitles = true,
   readOnly = false,
   motion = "idle",
+  pinnedOnly = false,
 }: {
   windows: EditWindow[];
   parentId?: string | null;
@@ -48,34 +50,42 @@ export function EditorWindowsLayer({
   showTitles?: boolean;
   readOnly?: boolean;
   motion?: "stagger" | "idle" | "out";
+  /** Faqat qotirilgan oynalarni (scroll qatlamidan tashqarida) chizish. */
+  pinnedOnly?: boolean;
 }) {
   const layerRef = useRef<HTMLDivElement>(null);
   const items = windows.filter((item) => item.parentId === parentId);
+  const pinned = parentId ? [] : items.filter((item) => item.pinned);
+  const normal = items.filter((item) => !pinned.includes(item));
+  const rendered = pinnedOnly ? pinned : normal;
+
+  const renderItem = (item: EditWindow, index: number, isPinned: boolean) => (
+    <WindowItem
+      key={item.id}
+      index={index}
+      motion={parentId ? "idle" : motion}
+      limitH={limitH ?? bounds.h}
+      item={item}
+      windows={windows}
+      selectedId={selectedId}
+      onSelect={onSelect}
+      onActivate={onActivate}
+      onMove={onMove}
+      bounds={parentId ? bounds : { w: bounds.w, h: bounds.h }}
+      layerRef={layerRef}
+      showTitles={showTitles}
+      readOnly={readOnly}
+      pinned={isPinned}
+    />
+  );
 
   return (
     <div
       ref={layerRef}
-      className="absolute inset-0 z-10"
+      className={cn("absolute inset-0", pinnedOnly ? "pointer-events-none z-20" : "z-10")}
       onClick={onClearParent}
     >
-      {items.map((item, index) => (
-        <WindowItem
-          key={item.id}
-          index={index}
-          motion={parentId ? "idle" : motion}
-          limitH={limitH ?? bounds.h}
-          item={item}
-          windows={windows}
-          selectedId={selectedId}
-          onSelect={onSelect}
-          onActivate={onActivate}
-          onMove={onMove}
-          bounds={parentId ? bounds : { w: bounds.w, h: bounds.h }}
-          layerRef={layerRef}
-          showTitles={showTitles}
-          readOnly={readOnly}
-        />
-      ))}
+      {rendered.map((item, index) => renderItem(item, index, pinnedOnly))}
     </div>
   );
 }
@@ -94,6 +104,7 @@ function WindowItem({
   layerRef,
   showTitles,
   readOnly,
+  pinned,
 }: {
   index: number;
   motion: "stagger" | "idle" | "out";
@@ -108,6 +119,7 @@ function WindowItem({
   layerRef: React.RefObject<HTMLDivElement | null>;
   showTitles: boolean;
   readOnly: boolean;
+  pinned: boolean;
 }) {
   const itemRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ dx: number; dy: number } | null>(null);
@@ -176,7 +188,7 @@ function WindowItem({
               onActivate(item.id);
             }
       }
-      className={`editor-window absolute overflow-hidden text-white transition-[background-color,border-radius,box-shadow] duration-200 ${readOnly ? "cursor-default" : "cursor-move"} ${motion === "out" ? "win-exit" : "win-enter"}`}
+      className={`editor-window absolute overflow-hidden text-white transition-[background-color,border-radius,box-shadow] duration-200 ${readOnly ? "cursor-default" : "cursor-move"} ${pinned ? "pointer-events-auto" : ""} ${motion === "out" ? "win-exit" : "win-enter"}`}
       style={{
         left:
           typeof item.right === "number" &&
@@ -194,7 +206,7 @@ function WindowItem({
           (!item.fixedLeft || isGluedRight(item))
             ? undefined
             : px.w,
-        height: px.h,
+        height: item.autoHeight ? "auto" : px.h,
         minWidth: 40,
         borderRadius: item.radius,
         "--editor-opacity": item.opacity,
@@ -213,8 +225,8 @@ function WindowItem({
       )}
       {item.widget && (
         <div
-          className={`h-full w-full ${readOnly ? "" : "pointer-events-none select-none"}`}
-          style={{ containerType: "size" }}
+          className={`w-full ${item.autoHeight ? "" : "h-full"} ${readOnly ? "" : "pointer-events-none select-none"}`}
+          style={{ containerType: item.autoHeight ? "inline-size" : "size" }}
         >
           {item.widget.startsWith("car-") ? (
             <CarriersWidget
