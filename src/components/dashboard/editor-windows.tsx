@@ -83,16 +83,26 @@ export function EditorWindowsLayer({
     />
   );
 
-  // Tor ekranda: oynalar ustma-ust, har biri to'liq kenglikda.
+  // Tor ekranda: boshqaruv tugmalari yonma-yon (o'ralib), jadval oynalari
+  // ustma-ust to'liq kenglikda chiqadi.
   if (compact) {
     const stacked = [...items].sort((a, b) => a.y - b.y || a.x - b.x);
+    const controls = stacked.filter(
+      (item) => item.pinned || item.h <= 0.08,
+    );
+    const content = stacked.filter((item) => !controls.includes(item));
     return (
       <div
         ref={layerRef}
         className="flex flex-col gap-2 p-2"
         onClick={onClearParent}
       >
-        {stacked.map((item, index) => renderItem(item, index, false))}
+        <div className="grid grid-cols-2 gap-2">
+          {controls.map((item, index) => renderItem(item, index, false))}
+        </div>
+        {content.map((item, index) =>
+          renderItem(item, controls.length + index, false),
+        )}
       </div>
     );
   }
@@ -212,7 +222,7 @@ function WindowItem({
               onActivate(item.id);
             }
       }
-      className={`editor-window ${compact ? "relative w-full" : "absolute"} text-white transition-[background-color,border-radius,box-shadow] duration-200 ${item.autoHeight || compact ? "overflow-y-auto overflow-x-hidden [scrollbar-width:thin]" : "overflow-hidden"} ${readOnly ? "cursor-default" : "cursor-move"} ${pinned ? "pointer-events-auto" : ""} ${motion === "out" ? "win-exit" : "win-enter"}`}
+      className={`editor-window ${compact ? "relative w-full" : "absolute"} text-white transition-[background-color,border-radius,box-shadow] duration-200 ${item.autoHeight || compact ? "overflow-y-auto overflow-x-auto [scrollbar-width:thin]" : "overflow-hidden"} ${readOnly ? "cursor-default" : "cursor-move"} ${pinned ? "pointer-events-auto" : ""} ${motion === "out" ? "win-exit" : "win-enter"}`}
       style={{
         left: compact
           ? undefined
