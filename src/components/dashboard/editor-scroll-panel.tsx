@@ -12,11 +12,14 @@ export function EditorScrollPanel({
   editor,
   size,
   minWidth = 0,
+  compact = false,
 }: {
   editor: EditorPanelProps;
   size: { w: number; h: number };
   /** Maydonning eng kam kengligi: tor ekranda gorizontal scroll beradi. */
   minWidth?: number;
+  /** Tor ekran rejimi: oynalar ustma-ust joylashadi. */
+  compact?: boolean;
 }) {
   const bounds = { w: Math.max(size.w, minWidth), h: size.h };
   const bottom = editor.windows
@@ -37,6 +40,14 @@ export function EditorScrollPanel({
     readOnly: editor.readOnly,
     motion: editor.motion,
   };
+
+  if (compact) {
+    return (
+      <ScrollArea className="absolute inset-0" barClassName="right-1.5">
+        <EditorWindowsLayer {...layerProps} limitH={contentH} compact />
+      </ScrollArea>
+    );
+  }
 
   return (
     <>

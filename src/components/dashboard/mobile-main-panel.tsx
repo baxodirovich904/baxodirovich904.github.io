@@ -37,7 +37,7 @@ export function MobileMainPanel(
       style={{ bottom: "calc(var(--dock-height, 60px) + 24px)" }}
     >
       {editor.active && (
-        <EditorScrollPanel editor={editor} size={size} minWidth={1100} />
+        <EditorScrollPanel editor={editor} size={size} compact />
       )}
     </section>
   );

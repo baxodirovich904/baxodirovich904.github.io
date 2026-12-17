@@ -36,6 +36,7 @@ export function EditorWindowsLayer({
   readOnly = false,
   motion = "idle",
   pinnedOnly = false,
+  compact = false,
 }: {
   windows: EditWindow[];
   parentId?: string | null;
@@ -52,6 +53,8 @@ export function EditorWindowsLayer({
   motion?: "stagger" | "idle" | "out";
   /** Faqat qotirilgan oynalarni (scroll qatlamidan tashqarida) chizish. */
   pinnedOnly?: boolean;
+  /** Tor ekran uchun: oynalarni ustma-ust, to'liq kenglikda chizish. */
+  compact?: boolean;
 }) {
   const layerRef = useRef<HTMLDivElement>(null);
   const items = windows.filter((item) => item.parentId === parentId);
@@ -76,8 +79,23 @@ export function EditorWindowsLayer({
       showTitles={showTitles}
       readOnly={readOnly}
       pinned={isPinned}
+      compact={compact}
     />
   );
+
+  // Tor ekranda: oynalar ustma-ust, har biri to'liq kenglikda.
+  if (compact) {
+    const stacked = [...items].sort((a, b) => a.y - b.y || a.x - b.x);
+    return (
+      <div
+        ref={layerRef}
+        className="flex flex-col gap-2 p-2"
+        onClick={onClearParent}
+      >
+        {stacked.map((item, index) => renderItem(item, index, false))}
+      </div>
+    );
+  }
 
   return (
     <div
@@ -105,6 +123,7 @@ function WindowItem({
   showTitles,
   readOnly,
   pinned,
+  compact,
 }: {
   index: number;
   motion: "stagger" | "idle" | "out";
@@ -120,6 +139,7 @@ function WindowItem({
   showTitles: boolean;
   readOnly: boolean;
   pinned: boolean;
+  compact: boolean;
 }) {
   const itemRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ dx: number; dy: number } | null>(null);
@@ -131,6 +151,10 @@ function WindowItem({
 
   const pointerDown = (event: PointerEvent<HTMLDivElement>) => {
     stop(event);
+    if (compact) {
+      onSelect(item.id);
+      return;
+    }
     const rect = layerRef.current?.getBoundingClientRect();
     if (!rect) {
       return;
@@ -188,27 +212,41 @@ function WindowItem({
               onActivate(item.id);
             }
       }
-      className={`editor-window absolute text-white transition-[background-color,border-radius,box-shadow] duration-200 ${item.autoHeight ? "overflow-y-auto overflow-x-hidden [scrollbar-width:thin]" : "overflow-hidden"} ${readOnly ? "cursor-default" : "cursor-move"} ${pinned ? "pointer-events-auto" : ""} ${motion === "out" ? "win-exit" : "win-enter"}`}
+      className={`editor-window ${compact ? "relative w-full" : "absolute"} text-white transition-[background-color,border-radius,box-shadow] duration-200 ${item.autoHeight || compact ? "overflow-y-auto overflow-x-hidden [scrollbar-width:thin]" : "overflow-hidden"} ${readOnly ? "cursor-default" : "cursor-move"} ${pinned ? "pointer-events-auto" : ""} ${motion === "out" ? "win-exit" : "win-enter"}`}
       style={{
-        left:
-          typeof item.right === "number" &&
-          (!item.fixedLeft || isGluedRight(item))
+        left: compact
+          ? undefined
+          : typeof item.right === "number" &&
+              (!item.fixedLeft || isGluedRight(item))
             ? px.x
             : item.x,
         right:
-          typeof item.right === "number" &&
-          (!item.fixedLeft || isGluedRight(item))
-            ? item.right
-            : undefined,
-        top: px.y,
-        width:
-          typeof item.right === "number" &&
-          (!item.fixedLeft || isGluedRight(item))
+          compact
+            ? undefined
+            : typeof item.right === "number" &&
+                (!item.fixedLeft || isGluedRight(item))
+              ? item.right
+              : undefined,
+        top: compact ? undefined : px.y,
+        width: compact
+          ? "100%"
+          : typeof item.right === "number" &&
+              (!item.fixedLeft || isGluedRight(item))
             ? undefined
             : px.w,
-        height: item.autoHeight ? "auto" : px.h,
-        maxHeight: item.autoHeight ? Math.max(120, bounds.h - px.y) : undefined,
-        minWidth: 40,
+        height: compact
+          ? item.autoHeight
+            ? "auto"
+            : Math.min(420, Math.max(44, px.h))
+          : item.autoHeight
+            ? "auto"
+            : px.h,
+        maxHeight: item.autoHeight
+          ? compact
+            ? "none"
+            : Math.max(120, bounds.h - px.y)
+          : undefined,
+        minWidth: compact ? 0 : 40,
         borderRadius: item.radius,
         "--editor-opacity": item.opacity,
         // Oyna tagida soya yo'q; faqat tanlangan oynada tahrirlash ramkasi ko'rinadi.
