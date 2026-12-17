@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { EditorScrollPanel } from "@/components/dashboard/editor-scroll-panel";
 import type { EditorPanelProps } from "@/components/dashboard/main-panel";
 
-export function MobileMainPanel(editor: EditorPanelProps) {
+export function MobileMainPanel(
+  editor: EditorPanelProps & { active: boolean },
+) {
   const panelRef = useRef<HTMLElement>(null);
   const [size, setSize] = useState({ w: 390, h: 700 });
   const { onPanelSize } = editor;
@@ -34,7 +36,7 @@ export function MobileMainPanel(editor: EditorPanelProps) {
       className="fixed left-3 right-3 top-3 z-40 overflow-hidden lg:hidden"
       style={{ bottom: "calc(var(--dock-height, 60px) + 24px)" }}
     >
-      <EditorScrollPanel editor={editor} size={size} />
+      {editor.active && <EditorScrollPanel editor={editor} size={size} />}
     </section>
   );
 }

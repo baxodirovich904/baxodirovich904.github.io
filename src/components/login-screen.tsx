@@ -35,9 +35,7 @@ export function LoginScreen() {
             >
               {t.hero.title1}
               <br />
-              <span className="bg-gradient-to-r from-brand-300 via-accent-400 to-brand-300 bg-clip-text text-transparent">
-                {t.hero.title2}
-              </span>
+              <span className="text-brand-300">{t.hero.title2}</span>
             </h1>
 
             <p

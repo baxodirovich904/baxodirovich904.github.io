@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { useLanguage } from "@/lib/i18n/provider";
 import { LoadingLabel } from "@/components/loading-label";
@@ -123,6 +124,7 @@ export function BusScene() {
     const maxPitch = 0.28;
 
     const loader = new GLTFLoader();
+    loader.setMeshoptDecoder(MeshoptDecoder);
     loader.load(
       "/models/avtobus.glb",
       (gltf) => {

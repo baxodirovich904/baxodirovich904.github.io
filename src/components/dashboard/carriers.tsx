@@ -2,6 +2,7 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -29,6 +30,7 @@ export type CarriersWidgetId =
   | "carrier"
   | "route"
   | "bus"
+  | "refresh"
   | "excel"
   | "table";
 
@@ -64,6 +66,7 @@ type CarriersState = {
   routes: string[];
   token: string;
   live: boolean;
+  refresh: () => void;
 };
 
 const CarriersContext = createContext<CarriersState | null>(null);
@@ -173,6 +176,15 @@ export function CarriersProvider({ children }: { children: ReactNode }) {
     });
   }, [rows, query, carrier, route, bus]);
 
+  // Yangilash: bm.dtransport.uz bilan qayta ulanishni so'raydi.
+  const refresh = useCallback(() => {
+    try {
+      window.dispatchEvent(new Event("bm-dtransport-open-login"));
+    } catch {
+      // Kengaytma yo'q bo'lsa hech narsa bo'lmaydi.
+    }
+  }, []);
+
   const value = useMemo<CarriersState>(
     () => ({
       query,
@@ -189,8 +201,21 @@ export function CarriersProvider({ children }: { children: ReactNode }) {
       routes,
       token,
       live,
+      refresh,
     }),
-    [query, carrier, route, bus, rows, filtered, carriers, routes, token, live],
+    [
+      query,
+      carrier,
+      route,
+      bus,
+      rows,
+      filtered,
+      carriers,
+      routes,
+      token,
+      live,
+      refresh,
+    ],
   );
 
   return (
@@ -206,7 +231,8 @@ export function carriersDefaultWindows(): EditWindow[] {
     ["carrier", "Taşuvçilar", 180, 190],
     ["route", "Yönaliş raqami", 380, 160],
     ["bus", "Avtobus raqami", 550, 160],
-    ["excel", "Excel", 720, 100],
+    ["refresh", "Yangilaş", 720, 110],
+    ["excel", "Excel", 840, 100],
   ];
   return [
     ...buttons.map(([widget, title, x, w]) => ({
@@ -251,6 +277,7 @@ export function migrateCarriersWindows(list: EditWindow[]): EditWindow[] {
     "car-carrier",
     "car-route",
     "car-bus",
+    "car-refresh",
     "car-excel",
   ]);
   // Tepadagi tugma oynalari qotiriladi.
@@ -259,6 +286,31 @@ export function migrateCarriersWindows(list: EditWindow[]): EditWindow[] {
       item.pinned = true;
     }
   });
+
+  // Yangilash tugmasi bo'lmasa, Excel yoniga qo'shiladi.
+  if (!items.some((item) => item.widget === "car-refresh")) {
+    const excel = items.find((item) => item.widget === "car-excel");
+    items.push({
+      id: "car-refresh",
+      title: "Yangilaş",
+      x: excel ? excel.x : 720,
+      y: excel ? excel.y : 0,
+      w: 110,
+      h: excel ? excel.h : 0.06,
+      opacity: excel ? excel.opacity : 0.09,
+      radius: excel ? excel.radius : 28,
+      parentId: null,
+      right: 1800 - (excel ? excel.x : 720) - 110,
+      v: 2,
+      widget: "car-refresh",
+      fixedLeft: true,
+      pinned: true,
+    });
+    if (excel) {
+      excel.x += 120;
+      excel.right = Math.max(0, (excel.right ?? 0) - 120);
+    }
+  }
 
   // Eski ko'rinishda jadval 8 ta alohida ustun oynasi edi.
   const columns = items.filter((item) => /^car-col/.test(item.widget ?? ""));
@@ -348,6 +400,26 @@ function SelectWidget({
         ))}
       </select>
     </div>
+  );
+}
+
+function RefreshWidget() {
+  const { live, refresh } = useCarriers();
+  return (
+    <button
+      data-no-drag="1"
+      type="button"
+      onClick={refresh}
+      className="flex h-full w-full items-center justify-center gap-1.5 text-xs transition hover:bg-white/15"
+    >
+      <span
+        aria-hidden="true"
+        className={`size-2 shrink-0 rounded-full ${
+          live ? "bg-emerald-400" : "bg-amber-300/80"
+        }`}
+      />
+      Yangilaş
+    </button>
   );
 }
 
@@ -504,6 +576,8 @@ export function CarriersWidget({ widget }: { widget: CarriersWidgetId }) {
       );
     case "bus":
       return <BusWidget />;
+    case "refresh":
+      return <RefreshWidget />;
     case "excel":
       return (
         <a

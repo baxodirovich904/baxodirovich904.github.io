@@ -22,8 +22,9 @@ export type EditorPanelProps = {
 
 export function MainPanel({
   collapsed,
+  active,
   ...editor
-}: EditorPanelProps & { collapsed: boolean }) {
+}: EditorPanelProps & { collapsed: boolean; active: boolean }) {
   const panelRef = useRef<HTMLElement>(null);
   const [size, setSize] = useState({ w: 1100, h: 860 });
   const { onPanelSize } = editor;
@@ -55,7 +56,7 @@ export function MainPanel({
         collapsed ? "left-[88px]" : "left-[320px]",
       )}
     >
-      <EditorScrollPanel editor={editor} size={size} />
+      {active && <EditorScrollPanel editor={editor} size={size} />}
     </section>
   );
 }

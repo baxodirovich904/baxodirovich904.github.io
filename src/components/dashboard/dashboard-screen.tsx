@@ -88,6 +88,7 @@ export function DashboardScreen() {
   const [parentId, setParentId] = useState<string | null>(null);
   const [defaults, setDefaults] = useState(DEFAULT_STYLE);
   const [panelSize, setPanelSize] = useState({ w: 1100, h: 860 });
+  const [isDesktop, setIsDesktop] = useState(true);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
@@ -103,6 +104,15 @@ export function DashboardScreen() {
 
     return () => window.cancelAnimationFrame(frame);
   }, [router]);
+
+  // Faqat ko'rinib turgan panel oynalarni chizadi (ikki marta render bo'lmasin).
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 1024px)");
+    const update = () => setIsDesktop(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
@@ -664,9 +674,9 @@ export function DashboardScreen() {
         }}
       />
 
-      <MainPanel collapsed={collapsed} {...editorProps} />
+      <MainPanel collapsed={collapsed} active={isDesktop} {...editorProps} />
 
-      <MobileMainPanel {...editorProps} />
+      <MobileMainPanel active={!isDesktop} {...editorProps} />
 
       <MobileDock
         session={session}
