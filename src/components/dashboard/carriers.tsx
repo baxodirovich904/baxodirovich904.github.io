@@ -409,10 +409,10 @@ function MergedTable() {
     v === null || v === undefined || v === "" ? "" : v;
 
   return (
-    <div className="w-full px-1">
+    <div className="w-full">
       <div>
         <table
-          className="w-full table-fixed border-collapse text-white/90"
+          className="w-full table-fixed border-collapse text-white/90 [&_thead_tr>*]:border-t-0 [&_tfoot_tr>*]:border-b-0 [&_tr>*:first-child]:border-l-0 [&_tr>*:last-child]:border-r-0"
           style={{ fontSize: "clamp(8px, 1.1cqw, 12px)" }}
         >
           <colgroup>
@@ -420,7 +420,7 @@ function MergedTable() {
               <col key={i} style={{ width }} />
             ))}
           </colgroup>
-          <thead className="sticky top-0 z-10 bg-[#0b1018]/75 text-[10px] uppercase tracking-wide text-white/75 backdrop-blur-xl">
+          <thead className="sticky top-0 z-10 bg-white/[0.05] text-[10px] uppercase tracking-wide text-white/75 backdrop-blur-2xl">
             <tr>
               {COL_TITLES.map((title) => (
                 <th key={title} className={cell}>
@@ -462,7 +462,7 @@ function MergedTable() {
               </tr>
             )}
           </tbody>
-          <tfoot className="sticky bottom-0 z-10 bg-[#0b1018]/75 font-semibold backdrop-blur-xl">
+          <tfoot className="sticky bottom-0 z-10 bg-white/[0.05] font-semibold backdrop-blur-2xl">
             <tr>
               <td className={cell} colSpan={5}>
                 JAMI AVTOBUSLAR SONI:

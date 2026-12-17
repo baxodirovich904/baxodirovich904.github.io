@@ -188,7 +188,7 @@ function WindowItem({
               onActivate(item.id);
             }
       }
-      className={`editor-window absolute text-white transition-[background-color,border-radius,box-shadow] duration-200 ${item.autoHeight ? "overflow-y-auto overflow-x-hidden" : "overflow-hidden"} ${readOnly ? "cursor-default" : "cursor-move"} ${pinned ? "pointer-events-auto" : ""} ${motion === "out" ? "win-exit" : "win-enter"}`}
+      className={`editor-window absolute text-white transition-[background-color,border-radius,box-shadow] duration-200 ${item.autoHeight ? "overflow-y-auto overflow-x-hidden [scrollbar-width:thin]" : "overflow-hidden"} ${readOnly ? "cursor-default" : "cursor-move"} ${pinned ? "pointer-events-auto" : ""} ${motion === "out" ? "win-exit" : "win-enter"}`}
       style={{
         left:
           typeof item.right === "number" &&
