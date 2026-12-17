@@ -229,7 +229,36 @@ export function carriersDefaultWindows(): EditWindow[] {
 }
 
 export function migrateCarriersWindows(list: EditWindow[]): EditWindow[] {
-  return list.map((item) => ({ ...item }));
+  const items = list.map((item) => ({ ...item }));
+  // Eski ko'rinishda jadval 8 ta alohida ustun oynasi edi: hozir bitta
+  // birlashtirilgan jadval oynasi ishlatiladi.
+  const columns = items.filter((item) => /^car-col/.test(item.widget ?? ""));
+  if (columns.length === 0) {
+    return items;
+  }
+  const left = Math.min(...columns.map((item) => item.x));
+  const top = Math.min(...columns.map((item) => item.y));
+  const right = Math.max(...columns.map((item) => item.x + item.w));
+  const height = Math.max(...columns.map((item) => item.h), 1.75);
+  const table: EditWindow = {
+    id: "car-table",
+    title: "Avtopark jadvali",
+    x: left,
+    y: top,
+    w: Math.max(400, right - left),
+    h: height,
+    opacity: columns[0].opacity ?? 0.09,
+    radius: columns[0].radius ?? 28,
+    parentId: null,
+    right: Math.max(0, 1800 - right),
+    v: 2,
+    widget: "car-table",
+    fixedLeft: true,
+  };
+  return [
+    ...items.filter((item) => !/^car-col/.test(item.widget ?? "")),
+    table,
+  ];
 }
 
 function SearchWidget() {
