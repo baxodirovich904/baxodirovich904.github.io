@@ -16,7 +16,7 @@ export function EditorScrollPanel({
   size: { w: number; h: number };
 }) {
   const bottom = editor.windows
-    .filter((item) => item.parentId === null && !item.pinned)
+    .filter((item) => item.parentId === null && !item.pinned && !item.autoHeight)
     .reduce((max, item) => Math.max(max, (item.y + item.h) * size.h), 0);
   const contentH = bottom > size.h + 1 ? Math.ceil(bottom) + 16 : size.h;
 

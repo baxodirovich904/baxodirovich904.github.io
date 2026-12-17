@@ -10,7 +10,6 @@ import {
   type ReactNode,
 } from "react";
 import { Download, Search } from "lucide-react";
-import { cn } from "@/lib/cn";
 import type { EditWindow } from "@/lib/editor-layout";
 import data from "../../../public/data/brutto-navoiy.json";
 
@@ -31,7 +30,6 @@ export type CarriersWidgetId =
   | "route"
   | "bus"
   | "excel"
-  | "tableHead"
   | "table";
 
 const BM_TOKEN_KEY = "bm-dtransport-token";
@@ -228,28 +226,12 @@ export function carriersDefaultWindows(): EditWindow[] {
       pinned: true,
     })),
     {
-      id: "car-tableHead",
-      title: "Jadval sarlavhasi",
-      x: 0,
-      y: 0.0665,
-      w: 1800,
-      h: 0.0302,
-      opacity: 0.09,
-      radius: 28,
-      parentId: null,
-      right: 0,
-      v: 2,
-      widget: "car-tableHead",
-      fixedLeft: true,
-      pinned: true,
-    },
-    {
       id: "car-table",
       title: "Avtopark jadvali",
       x: 0,
-      y: 0.0967,
+      y: 0.0665,
       w: 1800,
-      h: 1.75,
+      h: 0.5,
       opacity: 0.09,
       radius: 28,
       parentId: null,
@@ -304,43 +286,23 @@ export function migrateCarriersWindows(list: EditWindow[]): EditWindow[] {
     });
   }
 
-  // Sarlavha qatori alohida qotirilgan oyna bo'lishi kerak.
-  const table = filtered.find((item) => item.widget === "car-table");
+  // Sarlavha endi jadvalning o'zida; alohida sarlavha oynasi olib tashlanadi.
+  const withoutHead = filtered.filter(
+    (item) => item.widget !== "car-tableHead",
+  );
+  const table = withoutHead.find((item) => item.widget === "car-table");
   if (table) {
     table.autoHeight = true;
-    const toolbarBottom = filtered
+    const toolbarBottom = withoutHead
       .filter((item) => pinnedWidgets.has(item.widget ?? ""))
       .reduce((max, item) => Math.max(max, item.y + item.h), 0.06);
-    const headY = toolbarBottom + 0.0065;
-    let head = filtered.find((item) => item.widget === "car-tableHead");
-    if (!head) {
-      head = {
-        id: "car-tableHead",
-        title: "Jadval sarlavhasi",
-        x: table.x,
-        y: headY,
-        w: table.w,
-        h: 0.0302,
-        opacity: table.opacity,
-        radius: table.radius,
-        parentId: null,
-        right: table.right,
-        v: 2,
-        widget: "car-tableHead",
-        fixedLeft: true,
-        pinned: true,
-      };
-      filtered.push(head);
-    }
-    // Sarlavha tugmalarga yopishib qolmasin, jadval sarlavha ostidan boshlansin.
-    if (head.y < headY) {
-      head.y = headY;
-    }
-    if (table.y < head.y + head.h) {
-      table.y = head.y + head.h;
-    }
+    // Tugmalar ostidan boshlanadi va sahifaning o'ng chetigacha cho'ziladi.
+    table.y = Math.max(table.y, toolbarBottom);
+    table.x = 0;
+    table.w = 1800;
+    table.right = 0;
   }
-  return filtered;
+  return withoutHead;
 }
 
 function SearchWidget() {
@@ -404,29 +366,6 @@ function BusWidget() {
   );
 }
 
-/** Jadval sarlavhasi: qotirilgan alohida oyna. */
-function TableHead() {
-  const cell = "border border-white/10 px-1 text-center align-middle";
-  return (
-    <div className="flex h-full items-center px-1">
-      <div
-        className="flex text-[10px] uppercase tracking-wide text-white/50"
-        style={{ width: TOTAL_W }}
-      >
-        {COL_TITLES.map((title, i) => (
-          <div
-            key={title}
-            className={cn(cell, "flex h-[24px] items-center justify-center")}
-            style={{ width: COL_W[i] }}
-          >
-            <span className="truncate">{title}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 /** Excel kabi birlashtirilgan katakli jadval (bitta oyna ichida). */
 function MergedTable() {
   const { filtered } = useCarriers();
@@ -471,16 +410,25 @@ function MergedTable() {
 
   return (
     <div className="w-full px-1">
-      <div className="overflow-hidden">
+      <div>
         <table
-          className="table-fixed border-collapse text-white/90"
-          style={{ width: TOTAL_W, fontSize: "clamp(8px, 1.1cqw, 12px)" }}
+          className="w-full table-fixed border-collapse text-white/90"
+          style={{ fontSize: "clamp(8px, 1.1cqw, 12px)" }}
         >
           <colgroup>
             {COL_W.map((width, i) => (
               <col key={i} style={{ width }} />
             ))}
           </colgroup>
+          <thead className="sticky top-0 z-10 bg-white/[0.04] text-[10px] uppercase tracking-wide text-white/50 backdrop-blur-md">
+            <tr>
+              {COL_TITLES.map((title) => (
+                <th key={title} className={cell}>
+                  {title}
+                </th>
+              ))}
+            </tr>
+          </thead>
           <tbody>
             {filtered.map((row, i) => (
               <tr key={row.no} className="h-[24px]">
@@ -514,7 +462,7 @@ function MergedTable() {
               </tr>
             )}
           </tbody>
-          <tfoot className="font-semibold">
+          <tfoot className="sticky bottom-0 z-10 bg-white/[0.04] font-semibold backdrop-blur-md">
             <tr>
               <td className={cell} colSpan={5}>
                 JAMI AVTOBUSLAR SONI:
@@ -567,8 +515,6 @@ export function CarriersWidget({ widget }: { widget: CarriersWidgetId }) {
           <Download className="size-3" /> Excel
         </a>
       );
-    case "tableHead":
-      return <TableHead />;
     case "table":
       return <MergedTable />;
     default:

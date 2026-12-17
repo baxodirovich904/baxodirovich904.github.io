@@ -86,25 +86,6 @@ export function EditorWindowsLayer({
       onClick={onClearParent}
     >
       {rendered.map((item, index) => renderItem(item, index, pinnedOnly))}
-      {/* Qotirilgan qism ostidan o'tayotgan jadval xiralashib yo'qoladi. */}
-      {pinnedOnly && rendered.length > 0 && (
-        <div
-          className="pointer-events-none absolute inset-x-0"
-          style={{
-            top: rendered.reduce(
-              (max, item) => Math.max(max, (item.y + item.h) * bounds.h),
-              0,
-            ),
-            height: 52,
-            backdropFilter: "blur(8px)",
-            WebkitBackdropFilter: "blur(8px)",
-            maskImage:
-              "linear-gradient(to bottom, rgba(0,0,0,1), rgba(0,0,0,0))",
-            WebkitMaskImage:
-              "linear-gradient(to bottom, rgba(0,0,0,1), rgba(0,0,0,0))",
-          }}
-        />
-      )}
     </div>
   );
 }
@@ -207,7 +188,7 @@ function WindowItem({
               onActivate(item.id);
             }
       }
-      className={`editor-window absolute overflow-hidden text-white transition-[background-color,border-radius,box-shadow] duration-200 ${readOnly ? "cursor-default" : "cursor-move"} ${pinned ? "pointer-events-auto" : ""} ${motion === "out" ? "win-exit" : "win-enter"}`}
+      className={`editor-window absolute text-white transition-[background-color,border-radius,box-shadow] duration-200 ${item.autoHeight ? "overflow-y-auto overflow-x-hidden" : "overflow-hidden"} ${readOnly ? "cursor-default" : "cursor-move"} ${pinned ? "pointer-events-auto" : ""} ${motion === "out" ? "win-exit" : "win-enter"}`}
       style={{
         left:
           typeof item.right === "number" &&
@@ -226,6 +207,7 @@ function WindowItem({
             ? undefined
             : px.w,
         height: item.autoHeight ? "auto" : px.h,
+        maxHeight: item.autoHeight ? Math.max(120, bounds.h - px.y) : undefined,
         minWidth: 40,
         borderRadius: item.radius,
         "--editor-opacity": item.opacity,
