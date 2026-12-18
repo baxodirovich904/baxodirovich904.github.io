@@ -2,8 +2,8 @@
 // tokenni bizning sahifaga uzatadi.
 let attoTabId = null;
 let attoTargetTabId = null;
-let bmTabId = null;
-let bmTargetTabId = null;
+const bmTabs = new Set();
+const bmTargets = new Set();
 
 const closeTab = (id) => {
   if (id !== null) {
@@ -61,24 +61,31 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   }
 
   // ---- bm.dtransport.uz ----
+  // Bir vaqtda bir necha bo'lim so'rasa ham faqat BITTA tab ochiladi va
+  // token topilgach hamma so'ragan bo'limga uzatilib, tab(lar) yopiladi.
   if (message?.type === "open-bm-check") {
-    bmTargetTabId = senderTab;
-    openTab(bmTabId, "https://bm.dtransport.uz/", (id) => {
-      bmTabId = id;
-    });
+    if (senderTab) {
+      bmTargets.add(senderTab);
+    }
+    if (bmTabs.size === 0) {
+      chrome.tabs.create({ url: "https://bm.dtransport.uz/", active: false }, (tab) => {
+        bmTabs.add(tab.id);
+      });
+    }
     respond({ ok: true });
     return false;
   }
   if (message?.type === "bm-token-found") {
-    deliver(bmTargetTabId, "bm-token", message.token);
-    closeTab(bmTabId);
-    bmTabId = null;
+    bmTargets.forEach((target) => deliver(target, "bm-token", message.token));
+    bmTargets.clear();
+    bmTabs.forEach((tabId) => closeTab(tabId));
+    bmTabs.clear();
     respond({ ok: true });
     return false;
   }
   if (message?.type === "bm-needs-login") {
     if (senderTab) {
-      bmTabId = senderTab;
+      bmTabs.add(senderTab);
       chrome.tabs.update(senderTab, { active: true });
     }
     respond({ ok: true });
@@ -92,7 +99,5 @@ chrome.tabs.onRemoved.addListener((tabId) => {
   if (tabId === attoTabId) {
     attoTabId = null;
   }
-  if (tabId === bmTabId) {
-    bmTabId = null;
-  }
+  bmTabs.delete(tabId);
 });
