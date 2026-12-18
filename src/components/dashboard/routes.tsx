@@ -794,11 +794,11 @@ function SchemaOverlay() {
 
   return createPortal(
     <div
-      className="schema-backdrop fixed inset-0 z-[140] grid place-items-center bg-black/10 p-4"
+      className="schema-backdrop fixed inset-0 z-[140] grid place-items-center bg-black/35 p-4"
       onClick={close}
     >
       <div
-        className={`schema-panel editor-window flex max-h-[82vh] w-[min(1080px,94vw)] flex-col overflow-hidden text-white shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)] ${
+        className={`schema-panel flex max-h-[82vh] w-[min(1080px,94vw)] flex-col overflow-hidden bg-[#0b1018]/85 text-white shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)] backdrop-blur-2xl ${
           closing ? "schema-panel--out" : ""
         }`}
         onClick={(event) => event.stopPropagation()}
