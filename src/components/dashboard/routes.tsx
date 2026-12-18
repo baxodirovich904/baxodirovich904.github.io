@@ -798,7 +798,7 @@ function SchemaOverlay() {
       onClick={close}
     >
       <div
-        className={`schema-panel flex max-h-[82vh] w-[min(1080px,94vw)] flex-col overflow-hidden bg-[#0b1018]/85 text-white shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)] backdrop-blur-2xl ${
+        className={`schema-panel dashboard-surface flex max-h-[82vh] w-[min(1080px,94vw)] flex-col overflow-hidden rounded-[28px] bg-white/[0.09] text-white shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)] backdrop-blur-2xl ${
           closing ? "schema-panel--out" : ""
         }`}
         onClick={(event) => event.stopPropagation()}
