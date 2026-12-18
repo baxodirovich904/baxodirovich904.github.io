@@ -734,17 +734,23 @@ function RouteMap({ stations }: { stations: Station[] }) {
           instance,
         );
       };
+      // Faqat boshlanish va tugash bekati orasidagi marshrut olinadi:
+      // shunda chiziq har bir bekat atrofidagi mayda ko'chalarga burilib
+      // ketmay, asosiy yo'l bo'ylab o'tadi.
+      const startEnd =
+        points.length > 2 ? [points[0], points[points.length - 1]] : points;
       void (async () => {
         try {
           const response = await fetch("https://valhalla1.openstreetmap.de/route", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              locations: points.map((station) => ({
+              locations: startEnd.map((station) => ({
                 lat: station.latitude,
                 lon: station.longitude,
               })),
               costing: "auto",
+              costing_options: { auto: { use_living_streets: 0, use_tracks: 0 } },
             }),
           });
           const json = await response.json();
@@ -759,7 +765,7 @@ function RouteMap({ stations }: { stations: Station[] }) {
         }
         try {
           const response = await fetch(
-            `https://router.project-osrm.org/route/v1/driving/${points
+            `https://router.project-osrm.org/route/v1/driving/${startEnd
               .map((station) => `${station.longitude},${station.latitude}`)
               .join(";")}?overview=full&geometries=geojson`,
           );
