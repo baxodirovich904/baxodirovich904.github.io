@@ -556,10 +556,7 @@ function StatStations() {
         <MapPin className="size-3.5 shrink-0" /> Bekatlar: borish / qaytish
       </p>
       <p className="mt-0.5 text-sm font-bold">
-        {up} / {down}
-        <span className="ml-1 text-[10px] font-normal text-white/45">
-          · jami {total}
-        </span>
+        {up} / {down} · jami {total}
       </p>
       <div className="mt-1 flex h-1 overflow-hidden rounded-full bg-white/15">
         <span className="bg-emerald-300/80" style={{ width: `${share}%` }} />
@@ -692,7 +689,33 @@ function RouteMap({ stations }: { stations: Station[] }) {
         instance.setView([40.1, 65.37], 12);
         return;
       }
-      L.polyline(latlngs, { color: "#7dd3fc", weight: 3, opacity: 0.85 }).addTo(instance);
+      // Yo'l bo'ylab chiziq: OSRM marshrut xizmatidan; javob bo'lmasa to'g'ri chiziq.
+      const straight = L.polyline(latlngs, {
+        color: "#7dd3fc",
+        weight: 3,
+        opacity: 0.85,
+      }).addTo(instance);
+      const coords = points
+        .map((station) => `${station.longitude},${station.latitude}`)
+        .join(";");
+      void fetch(
+        `https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson`,
+      )
+        .then((response) => (response.ok ? response.json() : Promise.reject(new Error("osrm"))))
+        .then((json) => {
+          const geometry = (json?.routes?.[0]?.geometry?.coordinates ?? []) as Array<
+            [number, number]
+          >;
+          if (cancelled || geometry.length < 2) {
+            return;
+          }
+          instance.removeLayer(straight);
+          L.polyline(
+            geometry.map(([lon, lat]) => [lat, lon] as [number, number]),
+            { color: "#7dd3fc", weight: 3, opacity: 0.85 },
+          ).addTo(instance);
+        })
+        .catch(() => undefined);
       points.forEach((station, index) => {
         const position: [number, number] = [
           station.latitude as number,
@@ -727,7 +750,12 @@ function RouteMap({ stations }: { stations: Station[] }) {
     };
   }, [stations]);
 
-  return <div ref={hostRef} className="h-64 w-full overflow-hidden rounded-xl bg-white/5" />;
+  return (
+    <div
+      ref={hostRef}
+      className="h-full min-h-[300px] w-full overflow-hidden rounded-xl bg-white/5"
+    />
+  );
 }
 
 /** Yo'nalish sxemasi: bekatlar geozonalari bilan bitta yo'l sifatida. */
@@ -750,9 +778,6 @@ function SchemaOverlay() {
     }, 180);
   };
   const list = schema ? (direction === "up" ? schema.up : schema.down) : [];
-  const maxRadius = Math.max(...list.map((s) => s.radius ?? 30), 30);
-  const zone = (radius: number | null) =>
-    Math.round(18 + ((radius ?? 30) / maxRadius) * 18);
   const total = list.reduce((sum, s) => sum + (s.distanceToNextStop ?? 0), 0);
 
   const tab = (key: "up" | "down", text: string) => (
@@ -769,11 +794,11 @@ function SchemaOverlay() {
 
   return createPortal(
     <div
-      className={`schema-backdrop fixed inset-0 z-[140] grid place-items-center bg-black/30 p-4`}
+      className="schema-backdrop fixed inset-0 z-[140] grid place-items-center bg-black/10 p-4"
       onClick={close}
     >
       <div
-        className={`schema-panel flex max-h-[82vh] w-[min(640px,94vw)] flex-col overflow-hidden rounded-[22px] bg-white/[0.09] text-white shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)] backdrop-blur-2xl ${
+        className={`schema-panel editor-window flex max-h-[82vh] w-[min(1080px,94vw)] flex-col overflow-hidden text-white shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)] ${
           closing ? "schema-panel--out" : ""
         }`}
         onClick={(event) => event.stopPropagation()}
@@ -801,55 +826,46 @@ function SchemaOverlay() {
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-auto px-4 py-3">
-          {list.length > 0 && (
-            <div className="mb-3">
-              <RouteMap stations={list} />
-            </div>
-          )}
-          {schemaLoading && <p className="text-xs text-white/50">Yuklanmoqda...</p>}
-          {!schemaLoading && list.length === 0 && (
-            <p className="text-xs text-white/40">Stansiyalar yöq</p>
-          )}
-          <div className="relative">
-            {list.map((station, index) => {
-              const size = zone(station.radius);
-              const last = index === list.length - 1;
-              return (
-                <div key={station.id} className="relative flex items-start gap-3 pb-5">
-                  {!last && (
-                    <span className="absolute left-[20px] top-8 bottom-0 w-px bg-white/25" />
-                  )}
-                  <span
-                    className="relative grid shrink-0 place-items-center rounded-full border border-white/20 bg-white/[0.06]"
-                    style={{ width: size, height: size, marginLeft: 20 - size / 2 }}
-                  >
-                    <span
-                      className={`size-2 rounded-full ${
-                        index === 0
-                          ? "bg-emerald-400"
-                          : last
-                            ? "bg-rose-400"
-                            : "bg-white/80"
-                      }`}
-                    />
-                  </span>
-                  <div className="min-w-0 flex-1 pt-1">
-                    <p className="truncate text-xs">
-                      <span className="mr-1 text-white/40">{station.order}.</span>
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-3 md:flex-row">
+          {/* Chap oyna: bekatlar jadvali */}
+          <div className="min-h-0 flex-1 overflow-auto rounded-xl bg-white/[0.03] p-2">
+            {schemaLoading && <p className="text-xs text-white/50">Yuklanmoqda...</p>}
+            {!schemaLoading && list.length === 0 && (
+              <p className="text-xs text-white/40">Stansiyalar yöq</p>
+            )}
+            <table className="w-full text-left text-[11px]">
+              <thead className="text-[10px] uppercase tracking-wide text-white/50">
+                <tr>
+                  <th className="px-1 py-1">№</th>
+                  <th className="px-1 py-1">Bekat</th>
+                  <th className="px-1 py-1">ID</th>
+                  <th className="px-1 py-1 text-right">Geozona</th>
+                  <th className="px-1 py-1 text-right">Masofa</th>
+                </tr>
+              </thead>
+              <tbody>
+                {list.map((station, index) => (
+                  <tr key={station.id} className="border-t border-white/10">
+                    <td className="px-1 py-1 text-white/50">{station.order}</td>
+                    <td className="px-1 py-1">
+                      <span className="mr-1 inline-block size-1.5 rounded-full align-middle" style={{ backgroundColor: index === 0 ? "#34d399" : index === list.length - 1 ? "#fb7185" : "rgba(255,255,255,0.7)" }} />
                       {station.stationName}
-                    </p>
-                    <p className="text-[10px] text-white/40">
-                      {station.idNumber}
-                      {station.radius ? ` · geozona ${station.radius} m` : ""}
-                      {station.distanceToNextStop
-                        ? ` · keyingi bekatgacha ${station.distanceToNextStop} m`
-                        : ""}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
+                    </td>
+                    <td className="px-1 py-1 text-white/50">{station.idNumber}</td>
+                    <td className="px-1 py-1 text-right text-white/50">
+                      {station.radius ? `${station.radius} m` : "–"}
+                    </td>
+                    <td className="px-1 py-1 text-right text-white/50">
+                      {station.distanceToNextStop ? `${station.distanceToNextStop} m` : "–"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {/* O'ng oyna: xarita */}
+          <div className="min-h-[320px] flex-1 overflow-hidden rounded-xl">
+            <RouteMap stations={list} />
           </div>
         </div>
       </div>
