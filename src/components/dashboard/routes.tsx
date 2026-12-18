@@ -10,7 +10,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Search } from "lucide-react";
+import { createPortal } from "react-dom";
+import { Route as RouteIcon, Search, X } from "lucide-react";
 import type { EditWindow } from "@/lib/editor-layout";
 
 export type RouteRow = {
@@ -63,7 +64,10 @@ type RoutesState = {
   carriers: string[];
   statuses: string[];
   selectedCode: string | null;
+  selectedName: string | null;
   selectRoute: (id: string) => void;
+  schemaOpen: boolean;
+  closeSchema: () => void;
   schema: Schema | null;
   schemaLoading: boolean;
   direction: "up" | "down";
@@ -161,7 +165,10 @@ export function RoutesProvider({ children }: { children: ReactNode }) {
         );
       };
       ((tree?.data ?? []) as Array<Record<string, unknown>>).forEach((node) => walk(node));
-      const content = (history?.data?.content ?? []) as Array<Record<string, unknown>>;
+      // Faqat brutto shartnomadagi yo'nalishlar kerak.
+      const content = ((history?.data?.content ?? []) as Array<Record<string, unknown>>).filter(
+        (item) => carrierByCode.has(String(item.routeCode ?? "")),
+      );
       const mapped: RouteRow[] = content.map((item) => {
         const code = String(item.routeCode ?? "");
         const extra = carrierByCode.get(code) ?? { carrier: "", park: "" };
@@ -206,9 +213,12 @@ export function RoutesProvider({ children }: { children: ReactNode }) {
     return () => window.cancelAnimationFrame(frame);
   }, []);
 
+  const [schemaOpen, setSchemaOpen] = useState(false);
+
   const selectRoute = useCallback(
     (id: string) => {
       setSelectedId(id);
+      setSchemaOpen(true);
       setSchema(null);
       if (!token) return;
       setSchemaLoading(true);
@@ -287,7 +297,10 @@ export function RoutesProvider({ children }: { children: ReactNode }) {
       carriers,
       statuses,
       selectedCode: selected?.code ?? null,
+      selectedName: selected?.name ?? null,
       selectRoute,
+      schemaOpen,
+      closeSchema: () => setSchemaOpen(false),
       schema,
       schemaLoading,
       direction,
@@ -305,6 +318,7 @@ export function RoutesProvider({ children }: { children: ReactNode }) {
       statuses,
       selected,
       selectRoute,
+      schemaOpen,
       schema,
       schemaLoading,
       direction,
@@ -313,7 +327,12 @@ export function RoutesProvider({ children }: { children: ReactNode }) {
     ],
   );
 
-  return <RoutesContext.Provider value={value}>{children}</RoutesContext.Provider>;
+  return (
+    <RoutesContext.Provider value={value}>
+      {children}
+      {schemaOpen && <SchemaOverlay />}
+    </RoutesContext.Provider>
+  );
 }
 
 /** Bo'lim uchun standart oynalar. */
@@ -345,8 +364,7 @@ export function routesDefaultWindows(): EditWindow[] {
       ...base(widget, title, x, 0, w, top),
       pinned: true,
     })),
-    base("table", "Yo'nalishlar jadvali", 0, 0.0744, 900, 0.9),
-    base("schema", "Yo'nalish yo'li", 910, 0.0744, 890, 1.6),
+    base("table", "Yo'nalishlar jadvali", 0, 0.0744, 1800, 0.926),
   ];
 }
 
@@ -363,7 +381,8 @@ export function migrateRoutesWindows(list: EditWindow[]): EditWindow[] {
       item.pinned = true;
     }
   });
-  return items;
+  // Sxema endi alohida oyna emas: jadvaldagi ikonka orqali ustidan ochiladi.
+  return items.filter((item) => item.widget !== "rt-schema");
 }
 
 function SearchWidget() {
@@ -467,6 +486,7 @@ function RoutesTable() {
             <th className={cell}>Borish</th>
             <th className={cell}>Qaytish</th>
             <th className={cell}>Status</th>
+            <th className={cell}>Sxema</th>
           </tr>
         </thead>
         <tbody>
@@ -489,11 +509,24 @@ function RoutesTable() {
               <td className={cell}>
                 <StatusDot status={row.status} />
               </td>
+              <td className={cell}>
+                <button
+                  type="button"
+                  title="Yönaliş sxemasi"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    selectRoute(row.id);
+                  }}
+                  className="inline-grid place-items-center text-white/60 transition hover:text-white"
+                >
+                  <RouteIcon className="size-3.5" />
+                </button>
+              </td>
             </tr>
           ))}
           {filtered.length === 0 && (
             <tr>
-              <td className={`${cell} text-white/40`} colSpan={9}>
+              <td className={`${cell} text-white/40`} colSpan={10}>
                 Maʼlumot yoʼq
               </td>
             </tr>
@@ -504,12 +537,25 @@ function RoutesTable() {
   );
 }
 
-function SchemaWidget() {
-  const { selectedCode, schema, schemaLoading, direction, setDirection } = useRoutes();
+/** Yo'nalish sxemasi: bekatlar geozonalari bilan bitta yo'l sifatida. */
+function SchemaOverlay() {
+  const {
+    selectedCode,
+    selectedName,
+    schema,
+    schemaLoading,
+    direction,
+    setDirection,
+    closeSchema,
+  } = useRoutes();
   const list = schema ? (direction === "up" ? schema.up : schema.down) : [];
+  const maxRadius = Math.max(...list.map((s) => s.radius ?? 30), 30);
+  const zone = (radius: number | null) =>
+    Math.round(18 + ((radius ?? 30) / maxRadius) * 18);
+  const total = list.reduce((sum, s) => sum + (s.distanceToNextStop ?? 0), 0);
+
   const tab = (key: "up" | "down", text: string) => (
     <button
-      data-no-drag="1"
       type="button"
       onClick={() => setDirection(key)}
       className={`rounded-lg px-3 py-1 text-xs transition ${
@@ -519,40 +565,88 @@ function SchemaWidget() {
       {text}
     </button>
   );
-  return (
-    <div className="flex h-full flex-col overflow-hidden p-2">
-      <div className="mb-1 flex items-center gap-2">
-        <span className="text-xs font-semibold text-white/80">
-          {selectedCode ? `${selectedCode} sxemasi` : "Yönalişni tanlang"}
-        </span>
-        <div className="ml-auto flex gap-1">
-          {tab("up", "Borish")}
-          {tab("down", "Qaytish")}
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[140] grid place-items-center bg-black/30 p-4"
+      onClick={closeSchema}
+    >
+      <div
+        className="flex max-h-[82vh] w-[min(640px,94vw)] flex-col overflow-hidden rounded-[22px] bg-[#0b1018]/85 text-white shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)] backdrop-blur-2xl"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3">
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold">
+              {selectedCode ? `${selectedCode} · ${selectedName ?? ""}` : "Yönaliş"}
+            </p>
+            <p className="text-[10px] text-white/50">
+              {list.length} bekat · {total.toLocaleString("uz-UZ")} m
+            </p>
+          </div>
+          <div className="ml-auto flex gap-1">
+            {tab("up", "Borish")}
+            {tab("down", "Qaytish")}
+          </div>
+          <button
+            type="button"
+            onClick={closeSchema}
+            aria-label="Yopish"
+            className="ml-1 text-white/60 transition hover:text-white"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-auto px-4 py-3">
+          {schemaLoading && <p className="text-xs text-white/50">Yuklanmoqda...</p>}
+          {!schemaLoading && list.length === 0 && (
+            <p className="text-xs text-white/40">Stansiyalar yöq</p>
+          )}
+          <div className="relative">
+            {list.map((station, index) => {
+              const size = zone(station.radius);
+              const last = index === list.length - 1;
+              return (
+                <div key={station.id} className="relative flex items-start gap-3 pb-5">
+                  {!last && (
+                    <span className="absolute left-[20px] top-8 bottom-0 w-px bg-white/25" />
+                  )}
+                  <span
+                    className="relative grid shrink-0 place-items-center rounded-full border border-white/20 bg-white/[0.06]"
+                    style={{ width: size, height: size, marginLeft: 20 - size / 2 }}
+                  >
+                    <span
+                      className={`size-2 rounded-full ${
+                        index === 0
+                          ? "bg-emerald-400"
+                          : last
+                            ? "bg-rose-400"
+                            : "bg-white/80"
+                      }`}
+                    />
+                  </span>
+                  <div className="min-w-0 flex-1 pt-1">
+                    <p className="truncate text-xs">
+                      <span className="mr-1 text-white/40">{station.order}.</span>
+                      {station.stationName}
+                    </p>
+                    <p className="text-[10px] text-white/40">
+                      {station.idNumber}
+                      {station.radius ? ` · geozona ${station.radius} m` : ""}
+                      {station.distanceToNextStop
+                        ? ` · keyingi bekatgacha ${station.distanceToNextStop} m`
+                        : ""}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
-      <div className="min-h-0 flex-1 overflow-auto text-[11px]">
-        {schemaLoading && <p className="text-white/50">Yuklanmoqda...</p>}
-        {!schemaLoading &&
-          list.map((station) => (
-            <div
-              key={station.id}
-              className="flex items-center gap-2 border-b border-white/10 py-1"
-            >
-              <span className="grid size-5 shrink-0 place-items-center rounded-full bg-white/10 text-[9px]">
-                {station.order}
-              </span>
-              <span className="min-w-0 flex-1 truncate">{station.stationName}</span>
-              <span className="shrink-0 text-white/40">{station.idNumber}</span>
-              {station.distanceToNextStop !== null && (
-                <span className="shrink-0 text-white/35">{station.distanceToNextStop} m</span>
-              )}
-            </div>
-          ))}
-        {!schemaLoading && schema && list.length === 0 && (
-          <p className="text-white/40">Stansiyalar yöq</p>
-        )}
-      </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -584,8 +678,6 @@ export function RoutesWidget({ widget }: { widget: RoutesWidgetId }) {
       return <RefreshWidget />;
     case "table":
       return <RoutesTable />;
-    case "schema":
-      return <SchemaWidget />;
     default:
       return null;
   }
