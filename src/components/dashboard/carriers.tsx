@@ -136,12 +136,12 @@ export function CarriersProvider({ children }: { children: ReactNode }) {
           model: String(vehicle.vehicleModel ?? ""),
         } as Row;
       });
-      // Excel kabi: korxona -> yo'nalish -> avtobus tartibida, shunda
-      // birlashtirilgan kataklar to'g'ri bloklarga tushadi.
+      // Yo'nalish raqami bo'yicha: ШЙ-1, ШЙ-2, ... keyin korxona va avtobus.
+      // numeric: true - ШЙ-2 dan keyin ШЙ-10 to'g'ri keladi.
       mapped.sort(
         (a, b) =>
+          a.routeNum.localeCompare(b.routeNum, "uz", { numeric: true }) ||
           a.carrier.localeCompare(b.carrier, "uz") ||
-          a.routeNum.localeCompare(b.routeNum, "uz") ||
           a.plate.localeCompare(b.plate, "uz"),
       );
       const counters = new Map<string, number>();
