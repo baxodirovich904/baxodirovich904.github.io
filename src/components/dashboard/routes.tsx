@@ -839,7 +839,7 @@ function SchemaOverlay() {
                   <th className="px-1 py-1">№</th>
                   <th className="px-1 py-1">Bekat</th>
                   <th className="px-1 py-1">ID</th>
-                  <th className="px-1 py-1 text-right">Geozona</th>
+                  <th className="px-1 py-1 text-right">Radius</th>
                   <th className="px-1 py-1 text-right">Masofa</th>
                 </tr>
               </thead>
