@@ -12,7 +12,6 @@ import {
 } from "react";
 import { Download, Search } from "lucide-react";
 import type { EditWindow } from "@/lib/editor-layout";
-import data from "../../../public/data/brutto-navoiy.json";
 
 export type Row = {
   no: number;
@@ -35,7 +34,7 @@ export type CarriersWidgetId =
   | "table";
 
 const BM_TOKEN_KEY = "bm-dtransport-token";
-const sampleRows = data as Row[];
+const BM_API = "https://bmapi.dtransport.uz";
 
 // Jadval ustunlari eni (barcha oynalarda bir xil).
 export const COL_W = [44, 44, 230, 260, 110, 120, 90, 150];
@@ -66,6 +65,7 @@ type CarriersState = {
   routes: string[];
   token: string;
   live: boolean;
+  source: "loading" | "live" | "sample" | "error";
   refresh: () => void;
 };
 
@@ -91,9 +91,74 @@ export function CarriersProvider({ children }: { children: ReactNode }) {
       return "";
     }
   });
-  const [rows, setRows] = useState<Row[]>(sampleRows);
+  const [rows, setRows] = useState<Row[]>([]);
   const [live, setLive] = useState(false);
+  const [source, setSource] = useState<"loading" | "live" | "sample" | "error">(
+    "loading",
+  );
   const requested = useRef(false);
+
+  // bm.dtransport.uz «Avtopark» ma'lumotlarini oladi.
+  const fetchRows = useCallback(async (tok: string) => {
+    setSource("loading");
+    try {
+      const response = await fetch(
+        `${BM_API}/brutto-management/api/v1/vehicles?page=0&size=500`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${tok}`,
+            Accept: "application/json",
+            "Content-Type": "application/json",
+          },
+          body: "{}",
+        },
+      );
+      if (!response.ok) {
+        throw new Error(String(response.status));
+      }
+      const json = await response.json();
+      const content = (json?.data?.content ?? []) as Array<
+        Record<string, unknown>
+      >;
+      const counters = new Map<string, number>();
+      const mapped = content.map((vehicle, index) => {
+        const carrierName = String(vehicle.organizationName ?? "");
+        const routeNumber = String(vehicle.routeVariantNumber ?? "");
+        const groupKey = `${carrierName}|${routeNumber}`;
+        const seq = (counters.get(groupKey) ?? 0) + 1;
+        counters.set(groupKey, seq);
+        const plateRaw = String(vehicle.plateNumber ?? "");
+        const plate =
+          plateRaw.replace(/^(\d{2})(\d{3})([A-Z]+)$/, "$1 $2 $3") || plateRaw;
+        return {
+          no: index + 1,
+          seq: String(seq),
+          carrier: carrierName,
+          routeName: String(vehicle.routeVariantName ?? ""),
+          routeNum: routeNumber,
+          plate,
+          gps: vehicle.gpsImei ? String(vehicle.gpsImei) : null,
+          model: String(vehicle.vehicleModel ?? ""),
+        } as Row;
+      });
+      setRows(mapped);
+      setLive(true);
+      setSource("live");
+    } catch {
+      setRows([]);
+      setLive(false);
+      setSource("error");
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!token) {
+      return;
+    }
+    const frame = window.requestAnimationFrame(() => void fetchRows(token));
+    return () => window.cancelAnimationFrame(frame);
+  }, [token, fetchRows]);
 
   // Kengaytma token uzatadi.
   useEffect(() => {
@@ -176,14 +241,18 @@ export function CarriersProvider({ children }: { children: ReactNode }) {
     });
   }, [rows, query, carrier, route, bus]);
 
-  // Yangilash: bm.dtransport.uz bilan qayta ulanishni so'raydi.
+  // Yangilash: token bo'lsa qayta so'raydi, bo'lmasa kengaytmadan ulashni so'raydi.
   const refresh = useCallback(() => {
+    if (token) {
+      void fetchRows(token);
+      return;
+    }
     try {
       window.dispatchEvent(new Event("bm-dtransport-open-login"));
     } catch {
       // Kengaytma yo'q bo'lsa hech narsa bo'lmaydi.
     }
-  }, []);
+  }, [token, fetchRows]);
 
   const value = useMemo<CarriersState>(
     () => ({
@@ -201,6 +270,7 @@ export function CarriersProvider({ children }: { children: ReactNode }) {
       routes,
       token,
       live,
+      source,
       refresh,
     }),
     [
@@ -214,6 +284,7 @@ export function CarriersProvider({ children }: { children: ReactNode }) {
       routes,
       token,
       live,
+      source,
       refresh,
     ],
   );
@@ -404,20 +475,28 @@ function SelectWidget({
 }
 
 function RefreshWidget() {
-  const { live, refresh } = useCarriers();
+  const { refresh, source } = useCarriers();
+  const dot =
+    source === "live"
+      ? "bg-emerald-400"
+      : source === "error"
+        ? "bg-rose-400"
+        : "bg-amber-300/80";
   return (
     <button
       data-no-drag="1"
       type="button"
       onClick={refresh}
+      title={
+        source === "live"
+          ? "bm.dtransport.uz dan olindi"
+          : source === "error"
+            ? "Ma'lumot olinmadi"
+            : "Yuklanmoqda"
+      }
       className="flex h-full w-full items-center justify-center gap-1.5 text-xs transition hover:bg-white/15"
     >
-      <span
-        aria-hidden="true"
-        className={`size-2 shrink-0 rounded-full ${
-          live ? "bg-emerald-400" : "bg-amber-300/80"
-        }`}
-      />
+      <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${dot}`} />
       Yangilaş
     </button>
   );
