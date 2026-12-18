@@ -656,35 +656,6 @@ function RoutesTable() {
   );
 }
 
-/** Valhalla polyline6 javobini koordinatalarga aylantiradi. */
-function decodePolyline(encoded: string, factor = 1e6): Array<[number, number]> {
-  const points: Array<[number, number]> = [];
-  let index = 0;
-  let lat = 0;
-  let lon = 0;
-  while (index < encoded.length) {
-    let shift = 0;
-    let result = 0;
-    let byte: number;
-    do {
-      byte = encoded.charCodeAt(index++) - 63;
-      result |= (byte & 0x1f) << shift;
-      shift += 5;
-    } while (byte >= 0x20);
-    lat += result & 1 ? ~(result >> 1) : result >> 1;
-    shift = 0;
-    result = 0;
-    do {
-      byte = encoded.charCodeAt(index++) - 63;
-      result |= (byte & 0x1f) << shift;
-      shift += 5;
-    } while (byte >= 0x20);
-    lon += result & 1 ? ~(result >> 1) : result >> 1;
-    points.push([lat / factor, lon / factor]);
-  }
-  return points;
-}
-
 /** Yandex/OSM xaritada bekatlar va geozonalar. */
 function RouteMap({
   stations,
@@ -724,107 +695,43 @@ function RouteMap({
         instance.setView([40.1, 65.37], 12);
         return;
       }
-      // Yo'l bo'ylab chiziq: asosan katta ko'chalardan o'tadigan marshrut
-      // xizmati (Valhalla); javob bo'lmasa OSRM, u ham bo'lmasa to'g'ri chiziq.
+      // Bekatlar bo'ylab silliq chiziq: har bir bekatdan keyingisiga o'tadi,
+      // lekin qo'shni mayda ko'chalarga burilib ketmaydi.
       // Borish - yashil, qaytish - qizil.
       const lineColor = direction === "up" ? "#34d399" : "#fb7185";
-      const straight = L.polyline(latlngs, {
+      const curve = (pts: Array<[number, number]>, segments = 12) => {
+        if (pts.length < 3) {
+          return pts;
+        }
+        const result: Array<[number, number]> = [];
+        for (let i = 0; i < pts.length - 1; i++) {
+          const p0 = pts[Math.max(0, i - 1)];
+          const p1 = pts[i];
+          const p2 = pts[i + 1];
+          const p3 = pts[Math.min(pts.length - 1, i + 2)];
+          for (let step = 0; step < segments; step++) {
+            const t = step / segments;
+            const t2 = t * t;
+            const t3 = t2 * t;
+            const at = (k: 0 | 1) =>
+              0.5 *
+              (2 * p1[k] +
+                (-p0[k] + p2[k]) * t +
+                (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 +
+                (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3);
+            result.push([at(0), at(1)]);
+          }
+        }
+        result.push(pts[pts.length - 1]);
+        return result;
+      };
+      L.polyline(curve(latlngs), {
         color: lineColor,
         weight: 3,
         opacity: 0.85,
+        lineJoin: "round",
+        lineCap: "round",
       }).addTo(instance);
-      const setRoad = (line: Array<[number, number]>) => {
-        if (cancelled || line.length < 2) {
-          return;
-        }
-        instance.removeLayer(straight);
-        L.polyline(line, { color: lineColor, weight: 3, opacity: 0.85 }).addTo(
-          instance,
-        );
-        // Har bir bekatni asosiy yo'lga qisqa bog'lovchi chiziq bilan ulaymiz.
-        const lat0 = (line[0][0] * Math.PI) / 180;
-        const kx = Math.cos(lat0);
-        const project = (lat: number, lon: number) => {
-          let best = { lat, lon, d: Number.POSITIVE_INFINITY };
-          for (let i = 0; i < line.length - 1; i++) {
-            const [ay, ax] = line[i];
-            const [by, bx] = line[i + 1];
-            const axm = ax * kx,
-              bxm = bx * kx,
-              pxm = lon * kx;
-            const dx = bxm - axm;
-            const dy = by - ay;
-            const len = dx * dx + dy * dy;
-            const t = len
-              ? Math.max(0, Math.min(1, ((pxm - axm) * dx + (lat - ay) * dy) / len))
-              : 0;
-            const py = ay + t * dy;
-            const pxx = axm + t * dx;
-            const d = (pxx - pxm) ** 2 + (py - lat) ** 2;
-            if (d < best.d) {
-              best = { lat: py, lon: pxx / kx, d };
-            }
-          }
-          return best;
-        };
-        points.forEach((station) => {
-          const target = project(
-            station.latitude as number,
-            station.longitude as number,
-          );
-          L.polyline(
-            [
-              [station.latitude as number, station.longitude as number],
-              [target.lat, target.lon],
-            ],
-            { color: "#e5e7eb", weight: 1, opacity: 0.55, dashArray: "3 4" },
-          ).addTo(instance);
-        });
-      };
-      // Faqat boshlanish va tugash bekati orasidagi marshrut olinadi:
-      // shunda chiziq har bir bekat atrofidagi mayda ko'chalarga burilib
-      // ketmay, asosiy yo'l bo'ylab o'tadi.
-      // Har bir bekatdan keyingisiga - shu bekatlar oldidan o'tgan yo'l bo'ylab.
-      const startEnd = points;
-      void (async () => {
-        try {
-          const response = await fetch("https://valhalla1.openstreetmap.de/route", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              locations: startEnd.map((station) => ({
-                lat: station.latitude,
-                lon: station.longitude,
-              })),
-              costing: "auto",
-              costing_options: { auto: { use_living_streets: 0, use_tracks: 0 } },
-            }),
-          });
-          const json = await response.json();
-          const legs = (json?.trip?.legs ?? []) as Array<{ shape?: string }>;
-          const line = legs.flatMap((leg) => decodePolyline(leg.shape ?? ""));
-          if (line.length > 1) {
-            setRoad(line);
-            return;
-          }
-        } catch {
-          // keyingi variantga o'tamiz
-        }
-        try {
-          const response = await fetch(
-            `https://router.project-osrm.org/route/v1/driving/${startEnd
-              .map((station) => `${station.longitude},${station.latitude}`)
-              .join(";")}?overview=full&geometries=geojson`,
-          );
-          const json = await response.json();
-          const geometry = (json?.routes?.[0]?.geometry?.coordinates ?? []) as Array<
-            [number, number]
-          >;
-          setRoad(geometry.map(([lon, lat]) => [lat, lon] as [number, number]));
-        } catch {
-          // to'g'ri chiziq qoladi
-        }
-      })();
       points.forEach((station, index) => {
         const position: [number, number] = [
           station.latitude as number,
