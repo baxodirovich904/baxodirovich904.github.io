@@ -12,6 +12,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { Building2, MapPin, Route as RouteIcon, Search, X } from "lucide-react";
+import "leaflet/dist/leaflet.css";
 import type { EditWindow } from "@/lib/editor-layout";
 
 export type RouteRow = {
@@ -33,6 +34,8 @@ type Station = {
   idNumber: string;
   distanceToNextStop: number | null;
   radius: number | null;
+  latitude: number | null;
+  longitude: number | null;
 };
 
 type Schema = {
@@ -242,6 +245,8 @@ export function RoutesProvider({ children }: { children: ReactNode }) {
                   ? Number(station.distanceToNextStop)
                   : null,
                 radius: station.radius ? Number(station.radius) : null,
+                latitude: (station.location as { latitude?: number } | null)?.latitude ?? null,
+                longitude: (station.location as { longitude?: number } | null)?.longitude ?? null,
               }),
             );
           setSchema({ up: toList(data.UP), down: toList(data.DOWN ?? data.REVERSE) });
@@ -654,6 +659,77 @@ function RoutesTable() {
   );
 }
 
+/** Yandex/OSM xaritada bekatlar va geozonalar. */
+function RouteMap({ stations }: { stations: Station[] }) {
+  const hostRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let map: import("leaflet").Map | null = null;
+    let cancelled = false;
+    void import("leaflet").then((module) => {
+      if (cancelled || !hostRef.current) {
+        return;
+      }
+      const L = module.default;
+      const instance = L.map(hostRef.current, { zoomControl: true });
+      map = instance;
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "© OpenStreetMap",
+      }).addTo(instance);
+
+      const points = stations.filter(
+        (station) => station.latitude !== null && station.longitude !== null,
+      );
+      const latlngs = points.map(
+        (station) =>
+          [station.latitude as number, station.longitude as number] as [
+            number,
+            number,
+          ],
+      );
+      if (latlngs.length === 0) {
+        instance.setView([40.1, 65.37], 12);
+        return;
+      }
+      L.polyline(latlngs, { color: "#7dd3fc", weight: 3, opacity: 0.85 }).addTo(instance);
+      points.forEach((station, index) => {
+        const position: [number, number] = [
+          station.latitude as number,
+          station.longitude as number,
+        ];
+        const color =
+          index === 0 ? "#34d399" : index === points.length - 1 ? "#fb7185" : "#e5e7eb";
+        L.circle(position, {
+          radius: station.radius ?? 30,
+          color,
+          weight: 1,
+          fillColor: color,
+          fillOpacity: 0.15,
+        }).addTo(instance);
+        L.circleMarker(position, {
+          radius: 4,
+          color: "#fff",
+          weight: 1,
+          fillColor: color,
+          fillOpacity: 1,
+        })
+          .bindTooltip(`${station.order}. ${station.stationName}`)
+          .addTo(instance);
+      });
+      instance.fitBounds(L.latLngBounds(latlngs).pad(0.15));
+    });
+    return () => {
+      cancelled = true;
+      if (map) {
+        map.remove();
+      }
+    };
+  }, [stations]);
+
+  return <div ref={hostRef} className="h-64 w-full overflow-hidden rounded-xl bg-white/5" />;
+}
+
 /** Yo'nalish sxemasi: bekatlar geozonalari bilan bitta yo'l sifatida. */
 function SchemaOverlay() {
   const {
@@ -665,6 +741,14 @@ function SchemaOverlay() {
     setDirection,
     closeSchema,
   } = useRoutes();
+  const [closing, setClosing] = useState(false);
+  const close = () => {
+    setClosing(true);
+    window.setTimeout(() => {
+      setClosing(false);
+      closeSchema();
+    }, 180);
+  };
   const list = schema ? (direction === "up" ? schema.up : schema.down) : [];
   const maxRadius = Math.max(...list.map((s) => s.radius ?? 30), 30);
   const zone = (radius: number | null) =>
@@ -685,11 +769,13 @@ function SchemaOverlay() {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[140] grid place-items-center bg-black/30 p-4"
-      onClick={closeSchema}
+      className={`schema-backdrop fixed inset-0 z-[140] grid place-items-center bg-black/30 p-4`}
+      onClick={close}
     >
       <div
-        className="flex max-h-[82vh] w-[min(640px,94vw)] flex-col overflow-hidden rounded-[22px] bg-white/[0.09] text-white shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)] backdrop-blur-2xl"
+        className={`schema-panel flex max-h-[82vh] w-[min(640px,94vw)] flex-col overflow-hidden rounded-[22px] bg-white/[0.09] text-white shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)] backdrop-blur-2xl ${
+          closing ? "schema-panel--out" : ""
+        }`}
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3">
@@ -707,7 +793,7 @@ function SchemaOverlay() {
           </div>
           <button
             type="button"
-            onClick={closeSchema}
+            onClick={close}
             aria-label="Yopish"
             className="ml-1 text-white/60 transition hover:text-white"
           >
@@ -716,6 +802,11 @@ function SchemaOverlay() {
         </div>
 
         <div className="min-h-0 flex-1 overflow-auto px-4 py-3">
+          {list.length > 0 && (
+            <div className="mb-3">
+              <RouteMap stations={list} />
+            </div>
+          )}
           {schemaLoading && <p className="text-xs text-white/50">Yuklanmoqda...</p>}
           {!schemaLoading && list.length === 0 && (
             <p className="text-xs text-white/40">Stansiyalar yöq</p>
