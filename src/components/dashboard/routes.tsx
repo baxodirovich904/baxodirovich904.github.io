@@ -1,0 +1,592 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { Search } from "lucide-react";
+import type { EditWindow } from "@/lib/editor-layout";
+
+export type RouteRow = {
+  id: string;
+  code: string;
+  name: string;
+  carrier: string;
+  park: string;
+  routeType: string;
+  up: number;
+  down: number;
+  status: string;
+};
+
+type Station = {
+  id: string;
+  order: number;
+  stationName: string;
+  idNumber: string;
+  distanceToNextStop: number | null;
+  radius: number | null;
+};
+
+type Schema = {
+  up: Station[];
+  down: Station[];
+};
+
+export type RoutesWidgetId =
+  | "search"
+  | "carrier"
+  | "status"
+  | "refresh"
+  | "table"
+  | "schema";
+
+const BM_TOKEN_KEY = "bm-dtransport-token";
+const BM_API = "https://bmapi.dtransport.uz";
+const RM = `${BM_API}/route-management/api/v1`;
+
+type RoutesState = {
+  query: string;
+  setQuery: (value: string) => void;
+  carrier: string;
+  setCarrier: (value: string) => void;
+  status: string;
+  setStatus: (value: string) => void;
+  rows: RouteRow[];
+  filtered: RouteRow[];
+  carriers: string[];
+  statuses: string[];
+  selectedCode: string | null;
+  selectRoute: (id: string) => void;
+  schema: Schema | null;
+  schemaLoading: boolean;
+  direction: "up" | "down";
+  setDirection: (value: "up" | "down") => void;
+  source: "loading" | "live" | "error";
+  refresh: () => void;
+};
+
+const RoutesContext = createContext<RoutesState | null>(null);
+
+export function useRoutes() {
+  const value = useContext(RoutesContext);
+  if (!value) {
+    throw new Error("RoutesProvider topilmadi");
+  }
+  return value;
+}
+
+const statusLabel = (status: string) =>
+  status === "ACTIVE" ? "Faol" : status === "EXPIRED" ? "Muddati o'tgan" : "Faol emas";
+
+export function RoutesProvider({ children }: { children: ReactNode }) {
+  const [query, setQuery] = useState("");
+  const [carrier, setCarrier] = useState("");
+  const [status, setStatus] = useState("");
+  const [rows, setRows] = useState<RouteRow[]>([]);
+  const [source, setSource] = useState<"loading" | "live" | "error">("loading");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [schema, setSchema] = useState<Schema | null>(null);
+  const [schemaLoading, setSchemaLoading] = useState(false);
+  const [direction, setDirection] = useState<"up" | "down">("up");
+  const [token, setToken] = useState(() => {
+    try {
+      return window.localStorage.getItem(BM_TOKEN_KEY) ?? "";
+    } catch {
+      return "";
+    }
+  });
+  const requested = useRef(false);
+
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      const payload = event.data as { source?: string; type?: string; token?: string } | null;
+      if (
+        payload?.source !== "bm-dtransport-extension" ||
+        payload.type !== "bm-token" ||
+        typeof payload.token !== "string"
+      ) {
+        return;
+      }
+      const clean = payload.token.trim();
+      if (!clean) return;
+      setToken(clean);
+      try {
+        window.localStorage.setItem(BM_TOKEN_KEY, clean);
+      } catch {
+        // storage unavailable
+      }
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
+
+  const load = useCallback(async (tok: string) => {
+    setSource("loading");
+    const H = {
+      Authorization: `Bearer ${tok}`,
+      Accept: "application/json",
+      "Content-Type": "application/json",
+    };
+    try {
+      const [treeRes, historyRes] = await Promise.all([
+        fetch(`${RM}/route-variants/tree?isBrutto=true`, { headers: H }),
+        fetch(`${RM}/route-variants/history?page=0&size=500`, {
+          method: "POST",
+          headers: H,
+          body: "{}",
+        }),
+      ]);
+      if (!treeRes.ok || !historyRes.ok) throw new Error("http");
+      const tree = await treeRes.json();
+      const history = await historyRes.json();
+      const carrierByCode = new Map<string, { carrier: string; park: string }>();
+      const walk = (node: Record<string, unknown>, carrier = "", park = "") => {
+        const type = node.entityType as string | undefined;
+        const name = String(node.name ?? "");
+        const nextCarrier = type === "ORG" ? name : carrier;
+        const nextPark = type === "PARK" ? name : park;
+        if (type === "ROUTE") {
+          carrierByCode.set(name, { carrier: nextCarrier, park: nextPark });
+        }
+        ((node.children as Array<Record<string, unknown>>) ?? []).forEach((child) =>
+          walk(child, nextCarrier, nextPark),
+        );
+      };
+      ((tree?.data ?? []) as Array<Record<string, unknown>>).forEach((node) => walk(node));
+      const content = (history?.data?.content ?? []) as Array<Record<string, unknown>>;
+      const mapped: RouteRow[] = content.map((item) => {
+        const code = String(item.routeCode ?? "");
+        const extra = carrierByCode.get(code) ?? { carrier: "", park: "" };
+        return {
+          id: String(item.id ?? ""),
+          code,
+          name: String(item.routeName ?? ""),
+          carrier: extra.carrier,
+          park: extra.park,
+          routeType: String(item.routeType ?? ""),
+          up: Number(item.upCount ?? 0),
+          down: Number(item.downCount ?? 0),
+          status: String(item.status ?? ""),
+        };
+      });
+      mapped.sort((a, b) => a.code.localeCompare(b.code, "uz", { numeric: true }));
+      setRows(mapped);
+      setSource("live");
+    } catch {
+      setRows([]);
+      setSource("error");
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!token) return;
+    const frame = window.requestAnimationFrame(() => void load(token));
+    return () => window.cancelAnimationFrame(frame);
+  }, [token, load]);
+
+  // Bo'limga kirganda token holatini tekshirish.
+  useEffect(() => {
+    if (requested.current) return;
+    requested.current = true;
+    const frame = window.requestAnimationFrame(() => {
+      try {
+        window.dispatchEvent(new Event("bm-dtransport-open-login"));
+      } catch {
+        // Kengaytma yo'q
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
+
+  const selectRoute = useCallback(
+    (id: string) => {
+      setSelectedId(id);
+      setSchema(null);
+      if (!token) return;
+      setSchemaLoading(true);
+      fetch(`${RM}/route-variants/schema-by-route/${id}`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+      })
+        .then((response) => (response.ok ? response.json() : Promise.reject(new Error("http"))))
+        .then((json) => {
+          const data = json?.data ?? {};
+          const toList = (value: unknown): Station[] =>
+            ((value as { routeStations?: Array<Record<string, unknown>> })?.routeStations ?? []).map(
+              (station) => ({
+                id: String(station.id ?? ""),
+                order: Number(station.order ?? 0),
+                stationName: String(station.stationName ?? ""),
+                idNumber: String(station.idNumber ?? ""),
+                distanceToNextStop: station.distanceToNextStop
+                  ? Number(station.distanceToNextStop)
+                  : null,
+                radius: station.radius ? Number(station.radius) : null,
+              }),
+            );
+          setSchema({ up: toList(data.UP), down: toList(data.DOWN ?? data.REVERSE) });
+        })
+        .catch(() => setSchema({ up: [], down: [] }))
+        .finally(() => setSchemaLoading(false));
+    },
+    [token],
+  );
+
+  const carriers = useMemo(
+    () => [...new Set(rows.map((row) => row.carrier).filter(Boolean))].sort(),
+    [rows],
+  );
+  const statuses = useMemo(
+    () => [...new Set(rows.map((row) => row.status).filter(Boolean))],
+    [rows],
+  );
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return rows.filter((row) => {
+      if (carrier && row.carrier !== carrier) return false;
+      if (status && row.status !== status) return false;
+      if (!q) return true;
+      return `${row.code} ${row.name} ${row.carrier} ${row.park}`
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [rows, query, carrier, status]);
+
+  const selected = rows.find((row) => row.id === selectedId) ?? null;
+
+  const refresh = useCallback(() => {
+    if (token) {
+      void load(token);
+      return;
+    }
+    try {
+      window.dispatchEvent(new Event("bm-dtransport-open-login"));
+    } catch {
+      // Kengaytma yo'q
+    }
+  }, [token, load]);
+
+  const value = useMemo<RoutesState>(
+    () => ({
+      query,
+      setQuery,
+      carrier,
+      setCarrier,
+      status,
+      setStatus,
+      rows,
+      filtered,
+      carriers,
+      statuses,
+      selectedCode: selected?.code ?? null,
+      selectRoute,
+      schema,
+      schemaLoading,
+      direction,
+      setDirection,
+      source,
+      refresh,
+    }),
+    [
+      query,
+      carrier,
+      status,
+      rows,
+      filtered,
+      carriers,
+      statuses,
+      selected,
+      selectRoute,
+      schema,
+      schemaLoading,
+      direction,
+      source,
+      refresh,
+    ],
+  );
+
+  return <RoutesContext.Provider value={value}>{children}</RoutesContext.Provider>;
+}
+
+/** Bo'lim uchun standart oynalar. */
+export function routesDefaultWindows(): EditWindow[] {
+  const top = 0.06;
+  const buttons: Array<[RoutesWidgetId, string, number, number]> = [
+    ["search", "Qidiruv", 0, 170],
+    ["carrier", "Taşuvçilar", 180, 190],
+    ["status", "Status", 380, 150],
+    ["refresh", "Yangilaş", 540, 110],
+  ];
+  const base = (widget: string, title: string, x: number, y: number, w: number, h: number) => ({
+    id: `rt-${widget}`,
+    title,
+    x,
+    y,
+    w,
+    h,
+    opacity: 0.09,
+    radius: 28,
+    parentId: null,
+    right: 1800 - x - w,
+    v: 2,
+    widget: `rt-${widget}`,
+    fixedLeft: true,
+  });
+  return [
+    ...buttons.map(([widget, title, x, w]) => ({
+      ...base(widget, title, x, 0, w, top),
+      pinned: true,
+    })),
+    base("table", "Yo'nalishlar jadvali", 0, 0.0744, 900, 0.9),
+    base("schema", "Yo'nalish yo'li", 910, 0.0744, 890, 1.6),
+  ];
+}
+
+export function migrateRoutesWindows(list: EditWindow[]): EditWindow[] {
+  const items = list.map((item) => ({ ...item }));
+  const pinnedWidgets = new Set([
+    "rt-search",
+    "rt-carrier",
+    "rt-status",
+    "rt-refresh",
+  ]);
+  items.forEach((item) => {
+    if (pinnedWidgets.has(item.widget ?? "")) {
+      item.pinned = true;
+    }
+  });
+  return items;
+}
+
+function SearchWidget() {
+  const { query, setQuery } = useRoutes();
+  return (
+    <div className="flex h-full items-center gap-1.5 px-2">
+      <Search className="size-3 shrink-0 text-white/40" />
+      <input
+        data-no-drag="1"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="Raqam yoki nom"
+        className="min-w-0 flex-1 bg-transparent text-xs text-white outline-none placeholder:text-white/40"
+      />
+    </div>
+  );
+}
+
+function SelectWidget({
+  value,
+  onChange,
+  options,
+  all,
+  labels,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  options: string[];
+  all: string;
+  labels?: (option: string) => string;
+}) {
+  return (
+    <div className="flex h-full items-center px-2">
+      <select
+        data-no-drag="1"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full min-w-0 bg-transparent text-xs text-white outline-none [&>option]:bg-[#0b1018]"
+      >
+        <option value="">{all}</option>
+        {options.map((option) => (
+          <option key={option} value={option}>
+            {labels ? labels(option) : option}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+export function StatusDot({ status }: { status: string }) {
+  const color =
+    status === "ACTIVE"
+      ? "bg-emerald-400"
+      : status === "EXPIRED"
+        ? "bg-rose-400"
+        : "bg-white/40";
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <span aria-hidden="true" className={`size-2 rounded-full ${color}`} />
+      <span className="truncate">{statusLabel(status)}</span>
+    </span>
+  );
+}
+
+function RefreshWidget() {
+  const { refresh, source } = useRoutes();
+  const dot =
+    source === "live"
+      ? "bg-emerald-400"
+      : source === "error"
+        ? "bg-rose-400"
+        : "bg-amber-300/80";
+  return (
+    <button
+      data-no-drag="1"
+      type="button"
+      onClick={refresh}
+      className="flex h-full w-full items-center justify-center gap-1.5 text-xs transition hover:bg-white/15"
+    >
+      <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${dot}`} />
+      Yangilaş
+    </button>
+  );
+}
+
+function RoutesTable() {
+  const { filtered, selectRoute, selectedCode } = useRoutes();
+  const cell = "border-b border-white/10 px-2 py-1 text-center";
+  return (
+    <div className="h-full overflow-auto">
+      <table className="w-full border-collapse text-[11px] text-white/90">
+        <thead className="sticky top-0 z-10 bg-white/[0.05] text-[10px] uppercase tracking-wide text-white/50 backdrop-blur-2xl">
+          <tr>
+            <th className={cell}>№</th>
+            <th className={cell}>Raqami</th>
+            <th className={cell}>Yönaliş nomi</th>
+            <th className={cell}>Taşuvçi</th>
+            <th className={cell}>Avtopark</th>
+            <th className={cell}>Turi</th>
+            <th className={cell}>Borish</th>
+            <th className={cell}>Qaytish</th>
+            <th className={cell}>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {filtered.map((row, index) => (
+            <tr
+              key={row.id}
+              onClick={() => selectRoute(row.id)}
+              className={`cursor-pointer transition hover:bg-white/[0.06] ${
+                selectedCode === row.code ? "bg-white/[0.08]" : ""
+              }`}
+            >
+              <td className={cell}>{index + 1}</td>
+              <td className={cell}>{row.code}</td>
+              <td className={`${cell} max-w-[260px] truncate text-left`}>{row.name}</td>
+              <td className={`${cell} max-w-[200px] truncate text-left`}>{row.carrier}</td>
+              <td className={`${cell} max-w-[160px] truncate text-left`}>{row.park}</td>
+              <td className={cell}>{row.routeType}</td>
+              <td className={cell}>{row.up}</td>
+              <td className={cell}>{row.down}</td>
+              <td className={cell}>
+                <StatusDot status={row.status} />
+              </td>
+            </tr>
+          ))}
+          {filtered.length === 0 && (
+            <tr>
+              <td className={`${cell} text-white/40`} colSpan={9}>
+                Maʼlumot yoʼq
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function SchemaWidget() {
+  const { selectedCode, schema, schemaLoading, direction, setDirection } = useRoutes();
+  const list = schema ? (direction === "up" ? schema.up : schema.down) : [];
+  const tab = (key: "up" | "down", text: string) => (
+    <button
+      data-no-drag="1"
+      type="button"
+      onClick={() => setDirection(key)}
+      className={`rounded-lg px-3 py-1 text-xs transition ${
+        direction === key ? "bg-white/20 text-white" : "bg-white/[0.05] text-white/60"
+      }`}
+    >
+      {text}
+    </button>
+  );
+  return (
+    <div className="flex h-full flex-col overflow-hidden p-2">
+      <div className="mb-1 flex items-center gap-2">
+        <span className="text-xs font-semibold text-white/80">
+          {selectedCode ? `${selectedCode} sxemasi` : "Yönalişni tanlang"}
+        </span>
+        <div className="ml-auto flex gap-1">
+          {tab("up", "Borish")}
+          {tab("down", "Qaytish")}
+        </div>
+      </div>
+      <div className="min-h-0 flex-1 overflow-auto text-[11px]">
+        {schemaLoading && <p className="text-white/50">Yuklanmoqda...</p>}
+        {!schemaLoading &&
+          list.map((station) => (
+            <div
+              key={station.id}
+              className="flex items-center gap-2 border-b border-white/10 py-1"
+            >
+              <span className="grid size-5 shrink-0 place-items-center rounded-full bg-white/10 text-[9px]">
+                {station.order}
+              </span>
+              <span className="min-w-0 flex-1 truncate">{station.stationName}</span>
+              <span className="shrink-0 text-white/40">{station.idNumber}</span>
+              {station.distanceToNextStop !== null && (
+                <span className="shrink-0 text-white/35">{station.distanceToNextStop} m</span>
+              )}
+            </div>
+          ))}
+        {!schemaLoading && schema && list.length === 0 && (
+          <p className="text-white/40">Stansiyalar yöq</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function RoutesWidget({ widget }: { widget: RoutesWidgetId }) {
+  const { carriers, statuses, carrier, setCarrier, status, setStatus } = useRoutes();
+  switch (widget) {
+    case "search":
+      return <SearchWidget />;
+    case "carrier":
+      return (
+        <SelectWidget
+          value={carrier}
+          onChange={setCarrier}
+          options={carriers}
+          all="Barcha taşuvçilar"
+        />
+      );
+    case "status":
+      return (
+        <SelectWidget
+          value={status}
+          onChange={setStatus}
+          options={statuses}
+          all="Barcha holatlar"
+          labels={statusLabel}
+        />
+      );
+    case "refresh":
+      return <RefreshWidget />;
+    case "table":
+      return <RoutesTable />;
+    case "schema":
+      return <SchemaWidget />;
+    default:
+      return null;
+  }
+}

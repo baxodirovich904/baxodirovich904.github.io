@@ -20,6 +20,11 @@ import {
   migrateCarriersWindows,
 } from "@/components/dashboard/carriers";
 import {
+  RoutesProvider,
+  routesDefaultWindows,
+  migrateRoutesWindows,
+} from "@/components/dashboard/routes";
+import {
   DEFAULT_STYLE,
   WINDOW_MARGIN,
   WINDOW_RADIUS,
@@ -150,8 +155,17 @@ export function DashboardScreen() {
           saveWindowsBySection(saved);
         }
       }
+      if (saved["Yo'nalishlar"]) {
+        const migrated = migrateRoutesWindows(saved["Yo'nalishlar"]);
+        if (JSON.stringify(migrated) !== JSON.stringify(saved["Yo'nalishlar"])) {
+          saved["Yo'nalishlar"] = migrated;
+          saveWindowsBySection(saved);
+        }
+      }
       if (
-        (section === "Tushum tahlili" || section === "Tashuvchilar") &&
+        (section === "Tushum tahlili" ||
+          section === "Tashuvchilar" ||
+          section === "Yo'nalishlar") &&
         (!saved[section] || saved[section].length === 0)
       ) {
         // Faqat bo'sh bo'lsa standart joylashuv qo'yiladi; saqlangan
@@ -159,7 +173,9 @@ export function DashboardScreen() {
         saved[section] =
           section === "Tushum tahlili"
             ? revenueDefaultWindows()
-            : carriersDefaultWindows();
+            : section === "Tashuvchilar"
+              ? carriersDefaultWindows()
+              : routesDefaultWindows();
       }
       setWindowsBySection(saved);
       setSavedBySection(loadSectionMap(SAVED_KEY));
@@ -652,6 +668,7 @@ export function DashboardScreen() {
   return (
     <RevenueProvider>
       <CarriersProvider>
+        <RoutesProvider>
       <div className="dashboard-bg pointer-events-none fixed inset-0">
         <div className="login-fon absolute inset-0" />
         <div className="bg-night-overlay absolute inset-0 bg-black/25" />
@@ -708,6 +725,7 @@ export function DashboardScreen() {
         onUndo={undo}
         onRedo={redo}
       />
+        </RoutesProvider>
       </CarriersProvider>
     </RevenueProvider>
   );

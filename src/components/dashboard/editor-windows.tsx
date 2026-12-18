@@ -21,6 +21,10 @@ import {
   CarriersWidget,
   type CarriersWidgetId,
 } from "@/components/dashboard/carriers";
+import {
+  RoutesWidget,
+  type RoutesWidgetId,
+} from "@/components/dashboard/routes";
 
 export function EditorWindowsLayer({
   windows,
@@ -284,6 +288,8 @@ function WindowItem({
             <CarriersWidget
               widget={item.widget.slice(4) as CarriersWidgetId}
             />
+          ) : item.widget.startsWith("rt-") ? (
+            <RoutesWidget widget={item.widget.slice(3) as RoutesWidgetId} />
           ) : (
             <RevenueWidget widget={item.widget as RevenueWidgetId} />
           )}
