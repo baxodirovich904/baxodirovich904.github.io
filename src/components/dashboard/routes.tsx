@@ -656,35 +656,6 @@ function RoutesTable() {
   );
 }
 
-/** Valhalla polyline6 javobini koordinatalarga aylantiradi. */
-function decodePolyline(encoded: string, factor = 1e6): Array<[number, number]> {
-  const points: Array<[number, number]> = [];
-  let index = 0;
-  let lat = 0;
-  let lon = 0;
-  while (index < encoded.length) {
-    let shift = 0;
-    let result = 0;
-    let byte: number;
-    do {
-      byte = encoded.charCodeAt(index++) - 63;
-      result |= (byte & 0x1f) << shift;
-      shift += 5;
-    } while (byte >= 0x20);
-    lat += result & 1 ? ~(result >> 1) : result >> 1;
-    shift = 0;
-    result = 0;
-    do {
-      byte = encoded.charCodeAt(index++) - 63;
-      result |= (byte & 0x1f) << shift;
-      shift += 5;
-    } while (byte >= 0x20);
-    lon += result & 1 ? ~(result >> 1) : result >> 1;
-    points.push([lat / factor, lon / factor]);
-  }
-  return points;
-}
-
 /** Yandex/OSM xaritada bekatlar va geozonalar. */
 function RouteMap({
   stations,
@@ -724,10 +695,10 @@ function RouteMap({
         instance.setView([40.1, 65.37], 12);
         return;
       }
-      // Yo'l bo'ylab chiziq: marshrut xizmatidan olinadi va ortiqcha
-      // "kirib-chiqish" burilishlari tozalanadi. Borish - yashil, qaytish - qizil.
+      // bm saytidagi sxema kabi: bekatlar ketma-ket chiziq bilan bog'lanadi.
+      // Borish - yashil, qaytish - qizil.
       const lineColor = direction === "up" ? "#34d399" : "#fb7185";
-      const straight = L.polyline(latlngs, {
+      L.polyline(latlngs, {
         color: lineColor,
         weight: 3,
         opacity: 0.85,
@@ -735,142 +706,6 @@ function RouteMap({
         lineCap: "round",
       }).addTo(instance);
 
-      // Chiziq o'z ustiga qaytib qolgan joylarni (mayda ko'chaga kirib chiqish)
-      // olib tashlaydi: 15 m dan yaqin ikki nuqta orasidagi ortiqcha qism o'chadi.
-      const cleanLoops = (line: Array<[number, number]>) => {
-        const result = [...line];
-        const meters = (a: [number, number], b: [number, number]) => {
-          const kx = Math.cos((a[0] * Math.PI) / 180) * 111320;
-          return Math.hypot((b[0] - a[0]) * 110540, (b[1] - a[1]) * kx);
-        };
-        let changed = true;
-        while (changed) {
-          changed = false;
-          outer: for (let i = 0; i < result.length - 5; i++) {
-            const limit = Math.min(result.length - 1, i + 60);
-            for (let j = limit; j > i + 4; j--) {
-              if (meters(result[i], result[j]) < 15) {
-                result.splice(i + 1, j - i - 1);
-                changed = true;
-                break outer;
-              }
-            }
-          }
-        }
-        return result;
-      };
-
-      // Bekatlar koridoridan uzoqlashgan qismlarni (mayda ko'chalar) olib
-      // tashlaydi: chiziq bekatlar orasidagi asosiy yo'ldan chiqmaydi.
-      const clipToCorridor = (
-        line: Array<[number, number]>,
-        corridor: Array<[number, number]>,
-        maxDev = 35,
-      ) => {
-        const lat0 = (corridor[0][0] * Math.PI) / 180;
-        const kx = Math.cos(lat0) * 111320;
-        const ky = 110540;
-        const segDist = (p: [number, number], a: [number, number], b: [number, number]) => {
-          const px = p[1] * kx,
-            py = p[0] * ky;
-          const ax = a[1] * kx,
-            ay = a[0] * ky,
-            bx = b[1] * kx,
-            by = b[0] * ky;
-          const dx = bx - ax,
-            dy = by - ay;
-          const len = dx * dx + dy * dy;
-          const t = len
-            ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len))
-            : 0;
-          return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
-        };
-        const distToCorridor = (p: [number, number]) => {
-          let best = Number.POSITIVE_INFINITY;
-          for (let i = 0; i < corridor.length - 1; i++) {
-            best = Math.min(best, segDist(p, corridor[i], corridor[i + 1]));
-          }
-          return best;
-        };
-        const result: Array<[number, number]> = [];
-        let run: Array<[number, number]> = [];
-        for (const point of line) {
-          if (distToCorridor(point) > maxDev) {
-            run.push(point);
-            continue;
-          }
-          // Uzoq qism tugadi: uni tashlab, koridorga yaqin nuqtalar bilan davom etamiz.
-          run = [];
-          result.push(point);
-        }
-        if (run.length && result.length) {
-          // Oxiridagi uzoq qismni ham tashlab yuboramiz.
-          run = [];
-        }
-        const finalLine = result.length > 1 ? result : line;
-        const worst = finalLine.reduce(
-          (max, point) => Math.max(max, distToCorridor(point)),
-          0,
-        );
-        return { line: finalLine, maxDev: worst };
-      };
-
-      const setRoad = (line: Array<[number, number]>) => {
-        if (cancelled || line.length < 2) {
-          return;
-        }
-        instance.removeLayer(straight);
-        const { line: cleaned, maxDev } = clipToCorridor(cleanLoops(line), latlngs);
-        if (hostRef.current) {
-          hostRef.current.setAttribute("data-route-dev", String(Math.round(maxDev)));
-        }
-        L.polyline(cleaned, {
-          color: lineColor,
-          weight: 3,
-          opacity: 0.85,
-          lineJoin: "round",
-          lineCap: "round",
-        }).addTo(instance);
-      };
-
-      void (async () => {
-        try {
-          const response = await fetch("https://valhalla1.openstreetmap.de/route", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              locations: points.map((station) => ({
-                lat: station.latitude,
-                lon: station.longitude,
-              })),
-              costing: "auto",
-            }),
-          });
-          const json = await response.json();
-          const legs = (json?.trip?.legs ?? []) as Array<{ shape?: string }>;
-          const line = legs.flatMap((leg) => decodePolyline(leg.shape ?? ""));
-          if (line.length > 1) {
-            setRoad(line);
-            return;
-          }
-        } catch {
-          // OSRM ga o'tamiz
-        }
-        try {
-          const response = await fetch(
-            `https://router.project-osrm.org/route/v1/driving/${points
-              .map((station) => `${station.longitude},${station.latitude}`)
-              .join(";")}?overview=full&geometries=geojson`,
-          );
-          const json = await response.json();
-          const geometry = (json?.routes?.[0]?.geometry?.coordinates ?? []) as Array<
-            [number, number]
-          >;
-          setRoad(geometry.map(([lon, lat]) => [lat, lon] as [number, number]));
-        } catch {
-          // to'g'ri chiziq qoladi
-        }
-      })();
       points.forEach((station, index) => {
         const position: [number, number] = [
           station.latitude as number,
