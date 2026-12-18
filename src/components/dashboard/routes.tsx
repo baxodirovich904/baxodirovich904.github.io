@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { Route as RouteIcon, Search, X } from "lucide-react";
+import { Building2, MapPin, Route as RouteIcon, Search, X } from "lucide-react";
 import type { EditWindow } from "@/lib/editor-layout";
 
 export type RouteRow = {
@@ -45,6 +45,9 @@ export type RoutesWidgetId =
   | "carrier"
   | "status"
   | "refresh"
+  | "statRoutes"
+  | "statStations"
+  | "statCarriers"
   | "table"
   | "schema";
 
@@ -359,12 +362,24 @@ export function routesDefaultWindows(): EditWindow[] {
     widget: `rt-${widget}`,
     fixedLeft: true,
   });
+  const stats: Array<[RoutesWidgetId, string, number, number]> = [
+    ["statRoutes", "Yo'nalishlar soni", 0, 190],
+    ["statStations", "Bekatlar soni", 200, 280],
+    ["statCarriers", "Taşuvçilar soni", 490, 190],
+  ];
   return [
     ...buttons.map(([widget, title, x, w]) => ({
       ...base(widget, title, x, 0, w, top),
       pinned: true,
     })),
-    base("table", "Yo'nalishlar jadvali", 0, 0.0744, 1800, 0.926),
+    ...stats.map(([widget, title, x, w]) => ({
+      ...base(widget, title, x, 0.0665, w, 0.085),
+      pinned: true,
+    })),
+    {
+      ...base("table", "Yo'nalishlar jadvali", 0, 0.1565, 1800, 0.5),
+      autoHeight: true,
+    },
   ];
 }
 
@@ -382,7 +397,46 @@ export function migrateRoutesWindows(list: EditWindow[]): EditWindow[] {
     }
   });
   // Sxema endi alohida oyna emas: jadvaldagi ikonka orqali ustidan ochiladi.
-  return items.filter((item) => item.widget !== "rt-schema");
+  const filtered = items.filter((item) => item.widget !== "rt-schema");
+  const table = filtered.find((item) => item.widget === "rt-table");
+  if (table) {
+    table.autoHeight = true;
+    table.x = 0;
+    table.w = 1800;
+    table.right = 0;
+    table.y = Math.max(table.y, 0.1565);
+  }
+  const statWidgets: Array<[string, string, number, number]> = [
+    ["rt-statRoutes", "Yo'nalishlar soni", 0, 190],
+    ["rt-statStations", "Bekatlar soni", 200, 280],
+    ["rt-statCarriers", "Taşuvçilar soni", 490, 190],
+  ];
+  statWidgets.forEach(([widget, title, x, w]) => {
+    if (!filtered.some((item) => item.widget === widget)) {
+      filtered.push({
+        id: widget,
+        title,
+        x,
+        y: 0.0665,
+        w,
+        h: 0.085,
+        opacity: 0.09,
+        radius: 28,
+        parentId: null,
+        right: 1800 - x - w,
+        v: 2,
+        widget,
+        fixedLeft: true,
+        pinned: true,
+      });
+    }
+  });
+  filtered.forEach((item) => {
+    if (/^rt-stat/.test(item.widget ?? "")) {
+      item.pinned = true;
+    }
+  });
+  return filtered;
 }
 
 function SearchWidget() {
@@ -394,7 +448,7 @@ function SearchWidget() {
         data-no-drag="1"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder="Raqam yoki nom"
+        placeholder="Qidiruv"
         className="min-w-0 flex-1 bg-transparent text-xs text-white outline-none placeholder:text-white/40"
       />
     </div>
@@ -469,6 +523,70 @@ function RefreshWidget() {
   );
 }
 
+function StatRoutes() {
+  const { filtered } = useRoutes();
+  return (
+    <div className="flex h-full items-center gap-2 px-3 text-xs">
+      <RouteIcon className="size-4 shrink-0 text-white/60" />
+      <div className="min-w-0">
+        <p className="truncate text-[10px] text-white/50">Yo&apos;nalishlar soni</p>
+        <p className="text-sm font-bold">{filtered.length}</p>
+      </div>
+      <svg viewBox="0 0 44 20" className="ml-auto h-4 w-11 text-emerald-300/80" fill="none" aria-hidden="true">
+        <path d="M1 17 C8 16, 10 6, 17 9 S28 16, 34 6 S40 8, 43 3" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      </svg>
+    </div>
+  );
+}
+
+function StatStations() {
+  const { filtered } = useRoutes();
+  const up = filtered.reduce((sum, row) => sum + row.up, 0);
+  const down = filtered.reduce((sum, row) => sum + row.down, 0);
+  const total = up + down;
+  const share = total ? Math.round((up / total) * 100) : 50;
+  return (
+    <div className="flex h-full flex-col justify-center px-3 text-xs">
+      <p className="flex items-center gap-1.5 truncate text-[10px] text-white/50">
+        <MapPin className="size-3.5 shrink-0" /> Bekatlar: borish / qaytish
+      </p>
+      <p className="mt-0.5 text-sm font-bold">
+        {up} / {down}
+        <span className="ml-1 text-[10px] font-normal text-white/45">
+          · jami {total}
+        </span>
+      </p>
+      <div className="mt-1 flex h-1 overflow-hidden rounded-full bg-white/15">
+        <span className="bg-emerald-300/80" style={{ width: `${share}%` }} />
+        <span className="bg-sky-300/80" style={{ width: `${100 - share}%` }} />
+      </div>
+    </div>
+  );
+}
+
+function StatCarriers() {
+  const { filtered } = useRoutes();
+  const names = [...new Set(filtered.map((row) => row.carrier).filter(Boolean))];
+  return (
+    <div className="flex h-full items-center gap-2 px-3 text-xs">
+      <Building2 className="size-4 shrink-0 text-white/60" />
+      <div className="min-w-0">
+        <p className="truncate text-[10px] text-white/50">Taşuvçilar soni</p>
+        <p className="text-sm font-bold">{names.length}</p>
+      </div>
+      <div className="ml-auto flex -space-x-1">
+        {names.slice(0, 4).map((name) => (
+          <span
+            key={name}
+            title={name}
+            className="size-3 rounded-full border border-white/30 bg-white/20"
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function RoutesTable() {
   const { filtered, selectRoute, selectedCode } = useRoutes();
   const cell = "border-b border-white/10 px-2 py-1 text-center";
@@ -493,8 +611,7 @@ function RoutesTable() {
           {filtered.map((row, index) => (
             <tr
               key={row.id}
-              onClick={() => selectRoute(row.id)}
-              className={`cursor-pointer transition hover:bg-white/[0.06] ${
+              className={`transition hover:bg-white/[0.06] ${
                 selectedCode === row.code ? "bg-white/[0.08]" : ""
               }`}
             >
@@ -572,7 +689,7 @@ function SchemaOverlay() {
       onClick={closeSchema}
     >
       <div
-        className="flex max-h-[82vh] w-[min(640px,94vw)] flex-col overflow-hidden rounded-[22px] bg-[#0b1018]/85 text-white shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)] backdrop-blur-2xl"
+        className="flex max-h-[82vh] w-[min(640px,94vw)] flex-col overflow-hidden rounded-[22px] bg-white/[0.09] text-white shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)] backdrop-blur-2xl"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3">
@@ -676,6 +793,12 @@ export function RoutesWidget({ widget }: { widget: RoutesWidgetId }) {
       );
     case "refresh":
       return <RefreshWidget />;
+    case "statRoutes":
+      return <StatRoutes />;
+    case "statStations":
+      return <StatStations />;
+    case "statCarriers":
+      return <StatCarriers />;
     case "table":
       return <RoutesTable />;
     default:
