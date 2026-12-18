@@ -686,7 +686,13 @@ function decodePolyline(encoded: string, factor = 1e6): Array<[number, number]> 
 }
 
 /** Yandex/OSM xaritada bekatlar va geozonalar. */
-function RouteMap({ stations }: { stations: Station[] }) {
+function RouteMap({
+  stations,
+  direction,
+}: {
+  stations: Station[];
+  direction: "up" | "down";
+}) {
   const hostRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -720,8 +726,10 @@ function RouteMap({ stations }: { stations: Station[] }) {
       }
       // Yo'l bo'ylab chiziq: asosan katta ko'chalardan o'tadigan marshrut
       // xizmati (Valhalla); javob bo'lmasa OSRM, u ham bo'lmasa to'g'ri chiziq.
+      // Borish - yashil, qaytish - qizil.
+      const lineColor = direction === "up" ? "#34d399" : "#fb7185";
       const straight = L.polyline(latlngs, {
-        color: "#7dd3fc",
+        color: lineColor,
         weight: 3,
         opacity: 0.85,
       }).addTo(instance);
@@ -730,7 +738,7 @@ function RouteMap({ stations }: { stations: Station[] }) {
           return;
         }
         instance.removeLayer(straight);
-        L.polyline(line, { color: "#7dd3fc", weight: 3, opacity: 0.85 }).addTo(
+        L.polyline(line, { color: lineColor, weight: 3, opacity: 0.85 }).addTo(
           instance,
         );
         // Har bir bekatni asosiy yo'lga qisqa bog'lovchi chiziq bilan ulaymiz.
@@ -776,8 +784,8 @@ function RouteMap({ stations }: { stations: Station[] }) {
       // Faqat boshlanish va tugash bekati orasidagi marshrut olinadi:
       // shunda chiziq har bir bekat atrofidagi mayda ko'chalarga burilib
       // ketmay, asosiy yo'l bo'ylab o'tadi.
-      const startEnd =
-        points.length > 2 ? [points[0], points[points.length - 1]] : points;
+      // Har bir bekatdan keyingisiga - shu bekatlar oldidan o'tgan yo'l bo'ylab.
+      const startEnd = points;
       void (async () => {
         try {
           const response = await fetch("https://valhalla1.openstreetmap.de/route", {
@@ -849,7 +857,7 @@ function RouteMap({ stations }: { stations: Station[] }) {
         map.remove();
       }
     };
-  }, [stations]);
+  }, [stations, direction]);
 
   return (
     <div
@@ -956,7 +964,7 @@ function SchemaOverlay() {
           </div>
           {/* O'ng oyna: xarita */}
           <div className="min-h-[320px] flex-1 overflow-hidden rounded-xl">
-            <RouteMap stations={list} />
+            <RouteMap stations={list} direction={direction} />
           </div>
         </div>
       </div>
