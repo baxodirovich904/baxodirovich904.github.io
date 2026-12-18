@@ -656,6 +656,35 @@ function RoutesTable() {
   );
 }
 
+/** Valhalla polyline6 javobini koordinatalarga aylantiradi. */
+function decodePolyline(encoded: string, factor = 1e6): Array<[number, number]> {
+  const points: Array<[number, number]> = [];
+  let index = 0;
+  let lat = 0;
+  let lon = 0;
+  while (index < encoded.length) {
+    let shift = 0;
+    let result = 0;
+    let byte: number;
+    do {
+      byte = encoded.charCodeAt(index++) - 63;
+      result |= (byte & 0x1f) << shift;
+      shift += 5;
+    } while (byte >= 0x20);
+    lat += result & 1 ? ~(result >> 1) : result >> 1;
+    shift = 0;
+    result = 0;
+    do {
+      byte = encoded.charCodeAt(index++) - 63;
+      result |= (byte & 0x1f) << shift;
+      shift += 5;
+    } while (byte >= 0x20);
+    lon += result & 1 ? ~(result >> 1) : result >> 1;
+    points.push([lat / factor, lon / factor]);
+  }
+  return points;
+}
+
 /** Yandex/OSM xaritada bekatlar va geozonalar. */
 function RouteMap({
   stations,
@@ -695,43 +724,94 @@ function RouteMap({
         instance.setView([40.1, 65.37], 12);
         return;
       }
-      // Bekatlar bo'ylab silliq chiziq: har bir bekatdan keyingisiga o'tadi,
-      // lekin qo'shni mayda ko'chalarga burilib ketmaydi.
-      // Borish - yashil, qaytish - qizil.
+      // Yo'l bo'ylab chiziq: marshrut xizmatidan olinadi va ortiqcha
+      // "kirib-chiqish" burilishlari tozalanadi. Borish - yashil, qaytish - qizil.
       const lineColor = direction === "up" ? "#34d399" : "#fb7185";
-      const curve = (pts: Array<[number, number]>, segments = 12) => {
-        if (pts.length < 3) {
-          return pts;
-        }
-        const result: Array<[number, number]> = [];
-        for (let i = 0; i < pts.length - 1; i++) {
-          const p0 = pts[Math.max(0, i - 1)];
-          const p1 = pts[i];
-          const p2 = pts[i + 1];
-          const p3 = pts[Math.min(pts.length - 1, i + 2)];
-          for (let step = 0; step < segments; step++) {
-            const t = step / segments;
-            const t2 = t * t;
-            const t3 = t2 * t;
-            const at = (k: 0 | 1) =>
-              0.5 *
-              (2 * p1[k] +
-                (-p0[k] + p2[k]) * t +
-                (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 +
-                (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3);
-            result.push([at(0), at(1)]);
-          }
-        }
-        result.push(pts[pts.length - 1]);
-        return result;
-      };
-      L.polyline(curve(latlngs), {
+      const straight = L.polyline(latlngs, {
         color: lineColor,
         weight: 3,
         opacity: 0.85,
         lineJoin: "round",
         lineCap: "round",
       }).addTo(instance);
+
+      // Chiziq o'z ustiga qaytib qolgan joylarni (mayda ko'chaga kirib chiqish)
+      // olib tashlaydi: 15 m dan yaqin ikki nuqta orasidagi ortiqcha qism o'chadi.
+      const cleanLoops = (line: Array<[number, number]>) => {
+        const result = [...line];
+        const meters = (a: [number, number], b: [number, number]) => {
+          const kx = Math.cos((a[0] * Math.PI) / 180) * 111320;
+          return Math.hypot((b[0] - a[0]) * 110540, (b[1] - a[1]) * kx);
+        };
+        let changed = true;
+        while (changed) {
+          changed = false;
+          outer: for (let i = 0; i < result.length - 5; i++) {
+            const limit = Math.min(result.length - 1, i + 60);
+            for (let j = limit; j > i + 4; j--) {
+              if (meters(result[i], result[j]) < 15) {
+                result.splice(i + 1, j - i - 1);
+                changed = true;
+                break outer;
+              }
+            }
+          }
+        }
+        return result;
+      };
+
+      const setRoad = (line: Array<[number, number]>) => {
+        if (cancelled || line.length < 2) {
+          return;
+        }
+        instance.removeLayer(straight);
+        L.polyline(cleanLoops(line), {
+          color: lineColor,
+          weight: 3,
+          opacity: 0.85,
+          lineJoin: "round",
+          lineCap: "round",
+        }).addTo(instance);
+      };
+
+      void (async () => {
+        try {
+          const response = await fetch("https://valhalla1.openstreetmap.de/route", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              locations: points.map((station) => ({
+                lat: station.latitude,
+                lon: station.longitude,
+              })),
+              costing: "auto",
+            }),
+          });
+          const json = await response.json();
+          const legs = (json?.trip?.legs ?? []) as Array<{ shape?: string }>;
+          const line = legs.flatMap((leg) => decodePolyline(leg.shape ?? ""));
+          if (line.length > 1) {
+            setRoad(line);
+            return;
+          }
+        } catch {
+          // OSRM ga o'tamiz
+        }
+        try {
+          const response = await fetch(
+            `https://router.project-osrm.org/route/v1/driving/${points
+              .map((station) => `${station.longitude},${station.latitude}`)
+              .join(";")}?overview=full&geometries=geojson`,
+          );
+          const json = await response.json();
+          const geometry = (json?.routes?.[0]?.geometry?.coordinates ?? []) as Array<
+            [number, number]
+          >;
+          setRoad(geometry.map(([lon, lat]) => [lat, lon] as [number, number]));
+        } catch {
+          // to'g'ri chiziq qoladi
+        }
+      })();
       points.forEach((station, index) => {
         const position: [number, number] = [
           station.latitude as number,
