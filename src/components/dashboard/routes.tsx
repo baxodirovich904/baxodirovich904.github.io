@@ -733,6 +733,45 @@ function RouteMap({ stations }: { stations: Station[] }) {
         L.polyline(line, { color: "#7dd3fc", weight: 3, opacity: 0.85 }).addTo(
           instance,
         );
+        // Har bir bekatni asosiy yo'lga qisqa bog'lovchi chiziq bilan ulaymiz.
+        const lat0 = (line[0][0] * Math.PI) / 180;
+        const kx = Math.cos(lat0);
+        const project = (lat: number, lon: number) => {
+          let best = { lat, lon, d: Number.POSITIVE_INFINITY };
+          for (let i = 0; i < line.length - 1; i++) {
+            const [ay, ax] = line[i];
+            const [by, bx] = line[i + 1];
+            const axm = ax * kx,
+              bxm = bx * kx,
+              pxm = lon * kx;
+            const dx = bxm - axm;
+            const dy = by - ay;
+            const len = dx * dx + dy * dy;
+            const t = len
+              ? Math.max(0, Math.min(1, ((pxm - axm) * dx + (lat - ay) * dy) / len))
+              : 0;
+            const py = ay + t * dy;
+            const pxx = axm + t * dx;
+            const d = (pxx - pxm) ** 2 + (py - lat) ** 2;
+            if (d < best.d) {
+              best = { lat: py, lon: pxx / kx, d };
+            }
+          }
+          return best;
+        };
+        points.forEach((station) => {
+          const target = project(
+            station.latitude as number,
+            station.longitude as number,
+          );
+          L.polyline(
+            [
+              [station.latitude as number, station.longitude as number],
+              [target.lat, target.lon],
+            ],
+            { color: "#e5e7eb", weight: 1, opacity: 0.55, dashArray: "3 4" },
+          ).addTo(instance);
+        });
       };
       // Faqat boshlanish va tugash bekati orasidagi marshrut olinadi:
       // shunda chiziq har bir bekat atrofidagi mayda ko'chalarga burilib
