@@ -760,12 +760,71 @@ function RouteMap({
         return result;
       };
 
+      // Bekatlar koridoridan uzoqlashgan qismlarni (mayda ko'chalar) olib
+      // tashlaydi: chiziq bekatlar orasidagi asosiy yo'ldan chiqmaydi.
+      const clipToCorridor = (
+        line: Array<[number, number]>,
+        corridor: Array<[number, number]>,
+        maxDev = 35,
+      ) => {
+        const lat0 = (corridor[0][0] * Math.PI) / 180;
+        const kx = Math.cos(lat0) * 111320;
+        const ky = 110540;
+        const segDist = (p: [number, number], a: [number, number], b: [number, number]) => {
+          const px = p[1] * kx,
+            py = p[0] * ky;
+          const ax = a[1] * kx,
+            ay = a[0] * ky,
+            bx = b[1] * kx,
+            by = b[0] * ky;
+          const dx = bx - ax,
+            dy = by - ay;
+          const len = dx * dx + dy * dy;
+          const t = len
+            ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len))
+            : 0;
+          return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+        };
+        const distToCorridor = (p: [number, number]) => {
+          let best = Number.POSITIVE_INFINITY;
+          for (let i = 0; i < corridor.length - 1; i++) {
+            best = Math.min(best, segDist(p, corridor[i], corridor[i + 1]));
+          }
+          return best;
+        };
+        const result: Array<[number, number]> = [];
+        let run: Array<[number, number]> = [];
+        for (const point of line) {
+          if (distToCorridor(point) > maxDev) {
+            run.push(point);
+            continue;
+          }
+          // Uzoq qism tugadi: uni tashlab, koridorga yaqin nuqtalar bilan davom etamiz.
+          run = [];
+          result.push(point);
+        }
+        if (run.length && result.length) {
+          // Oxiridagi uzoq qismni ham tashlab yuboramiz.
+          run = [];
+        }
+        const finalLine = result.length > 1 ? result : line;
+        const worst = finalLine.reduce(
+          (max, point) => Math.max(max, distToCorridor(point)),
+          0,
+        );
+        return { line: finalLine, maxDev: worst };
+      };
+
       const setRoad = (line: Array<[number, number]>) => {
         if (cancelled || line.length < 2) {
           return;
         }
         instance.removeLayer(straight);
-        L.polyline(cleanLoops(line), {
+        const { line: cleaned, maxDev } = clipToCorridor(cleanLoops(line), latlngs);
+        if (hostRef.current) {
+          hostRef.current.setAttribute("data-route-dev", String(Math.round(maxDev)));
+        }
+        L.polyline(cleaned, {
           color: lineColor,
           weight: 3,
           opacity: 0.85,
