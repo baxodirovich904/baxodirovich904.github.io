@@ -224,12 +224,14 @@ function WindowItem({
       }
       className={`editor-window ${compact ? "relative w-full" : "absolute"} text-white transition-[background-color,border-radius,box-shadow] duration-200 ${item.autoHeight || compact ? "overflow-y-auto overflow-x-auto [scrollbar-width:thin]" : "overflow-hidden"} ${readOnly ? "cursor-default" : "cursor-move"} ${pinned ? "pointer-events-auto" : ""} ${motion === "out" ? "win-exit" : "win-enter"}`}
       style={{
+        // O'ng chetga bog'langan oyna: right + width bilan qat'iy turadi,
+        // shuning uchun menyu ochilib-yopilganda u umuman qimirlamaydi.
         left: compact
           ? undefined
           : typeof item.right === "number" &&
               (!item.fixedLeft || isGluedRight(item))
-            ? px.x
-            : item.x,
+            ? undefined
+            : px.x,
         right:
           compact
             ? undefined
@@ -238,12 +240,7 @@ function WindowItem({
               ? item.right
               : undefined,
         top: compact ? undefined : px.y,
-        width: compact
-          ? "100%"
-          : typeof item.right === "number" &&
-              (!item.fixedLeft || isGluedRight(item))
-            ? undefined
-            : px.w,
+        width: compact ? "100%" : px.w,
         height: compact
           ? item.autoHeight
             ? "auto"
