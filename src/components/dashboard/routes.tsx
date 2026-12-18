@@ -825,14 +825,6 @@ function SchemaOverlay() {
     setDirection,
     closeSchema,
   } = useRoutes();
-  const [closing, setClosing] = useState(false);
-  const close = () => {
-    setClosing(true);
-    window.setTimeout(() => {
-      setClosing(false);
-      closeSchema();
-    }, 180);
-  };
   const list = schema ? (direction === "up" ? schema.up : schema.down) : [];
   const total = list.reduce((sum, s) => sum + (s.distanceToNextStop ?? 0), 0);
 
@@ -850,13 +842,11 @@ function SchemaOverlay() {
 
   return createPortal(
     <div
-      className="schema-backdrop fixed inset-0 z-[140] grid place-items-center bg-black/35 p-4"
-      onClick={close}
+      className="fixed inset-0 z-[140] grid place-items-center bg-black/35 p-4"
+      onClick={closeSchema}
     >
       <div
-        className={`schema-panel dashboard-surface flex max-h-[82vh] w-[min(1080px,94vw)] flex-col overflow-hidden rounded-[28px] bg-white/[0.09] text-white shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)] backdrop-blur-2xl ${
-          closing ? "schema-panel--out" : ""
-        }`}
+        className="dashboard-surface flex max-h-[82vh] w-[min(1080px,94vw)] flex-col overflow-hidden rounded-[28px] bg-white/[0.09] text-white shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)] backdrop-blur-2xl"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3">
@@ -874,7 +864,7 @@ function SchemaOverlay() {
           </div>
           <button
             type="button"
-            onClick={close}
+            onClick={closeSchema}
             aria-label="Yopish"
             className="ml-1 text-white/60 transition hover:text-white"
           >

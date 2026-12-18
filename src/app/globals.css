@@ -818,19 +818,3 @@ body,
   }
 }
 
-/* Sxema oynasi: ochilish va yopilish animatsiyasi. */
-@keyframes schema-panel-in {
-  from { opacity: 0; transform: translateY(16px) scale(0.96); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes schema-panel-out {
-  from { opacity: 1; transform: none; }
-  to { opacity: 0; transform: translateY(10px) scale(0.97); }
-}
-@keyframes schema-backdrop-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-.schema-panel { animation: schema-panel-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.schema-panel--out { animation: schema-panel-out 180ms ease-in both; }
-.schema-backdrop { animation: schema-backdrop-in 220ms ease-out both; }
