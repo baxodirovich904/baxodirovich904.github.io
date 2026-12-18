@@ -623,29 +623,30 @@ export function RevenueWidget({ widget }: { widget: RevenueWidgetId }) {
         </div>
       );
     case "apply": {
-      const status = error
-        ? "xato"
+      const dot = error
+        ? "bg-rose-400"
         : loading
-          ? "yuklanmoqda"
+          ? "bg-amber-300 animate-pulse"
           : demo
-            ? "Demo"
-            : updated
-              ? `Jonli ${updated}`
-              : "";
+            ? "bg-amber-300/80"
+            : "bg-emerald-400";
+      const hint = error
+        ? error
+        : loading
+          ? "Yuklanmoqda"
+          : demo
+            ? "Namuna ma'lumot"
+            : `Jonli${updated ? ` · ${updated}` : ""}`;
       return (
         <button
           data-no-drag="1"
           type="button"
           onClick={() => apply(true)}
-          title={error || undefined}
-          className="flex h-full w-full items-center justify-center gap-1 text-xs font-semibold transition hover:bg-white/15"
+          title={hint}
+          className="flex h-full w-full items-center justify-center gap-1.5 text-xs font-semibold transition hover:bg-white/15"
         >
+          <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${dot}`} />
           Qöllaş
-          {status && (
-            <span className="truncate text-[10px] font-normal text-white/55">
-              · {status}
-            </span>
-          )}
         </button>
       );
     }

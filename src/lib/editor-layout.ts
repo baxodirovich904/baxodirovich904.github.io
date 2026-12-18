@@ -130,13 +130,14 @@ export function toPxRect(
 ) {
   if (item.fixedLeft) {
     if (isGluedRight(item)) {
-      // Ekranning o'ng qirrasiga yopishgan oyna: o'lcham va o'ng qirra qat'iy.
+      // Ekranning o'ng qirrasiga yopishgan oyna: chap tomoni panel bilan
+      // siljiydi, o'ng qirrasi qat'iy turadi (kenglik avtomatik o'sadi).
       const right = item.right ?? 0;
-      const w = Math.max(40, Math.min(item.w, bounds.w - right));
+      const x = Math.max(0, Math.min(item.x, Math.max(0, bounds.w - 40 - right)));
       return {
-        x: Math.max(0, bounds.w - right - w),
+        x,
         y: item.y * bounds.h,
-        w,
+        w: Math.max(40, bounds.w - x - right),
         h: item.h * bounds.h,
       };
     }

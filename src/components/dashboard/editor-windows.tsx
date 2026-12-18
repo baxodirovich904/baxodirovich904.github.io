@@ -224,12 +224,13 @@ function WindowItem({
       }
       className={`editor-window ${compact ? "relative w-full" : "absolute"} text-white transition-[background-color,border-radius,box-shadow] duration-200 ${item.autoHeight || compact ? "overflow-y-auto overflow-x-auto [scrollbar-width:thin]" : "overflow-hidden"} ${readOnly ? "cursor-default" : "cursor-move"} ${pinned ? "pointer-events-auto" : ""} ${motion === "out" ? "win-exit" : "win-enter"}`}
       style={{
-        // Faqat ekranning o'ng chetiga tegib turgan oyna qat'iy: left auto,
-        // right + width o'zgarmaydi. Qolganlari avvalgidek panel bilan siljiydi.
+        // O'ng chetga tegib turgan oyna: o'ng tomoni CSS bilan qat'iy turadi,
+        // chap tomoni esa boshqalar kabi chap menyu bilan siljiydi (kenglik
+        // avtomatik). CSS min() tufayli oyna ekrandan chiqib ketmaydi.
         left: compact
           ? undefined
           : isGluedRight(item)
-            ? undefined
+            ? item.x
             : typeof item.right === "number" && !item.fixedLeft
               ? px.x
               : item.x,
@@ -242,9 +243,8 @@ function WindowItem({
         top: compact ? undefined : px.y,
         width: compact
           ? "100%"
-          : typeof item.right === "number" &&
-              !item.fixedLeft &&
-              !isGluedRight(item)
+          : isGluedRight(item) ||
+              (typeof item.right === "number" && !item.fixedLeft)
             ? undefined
             : px.w,
         height: compact

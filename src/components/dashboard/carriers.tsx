@@ -159,6 +159,12 @@ export function CarriersProvider({ children }: { children: ReactNode }) {
       setRows([]);
       setLive(false);
       setSource("error");
+      // Token eskirgan bo'lishi mumkin: kengaytmadan yangisini so'raymiz.
+      try {
+        window.dispatchEvent(new Event("bm-dtransport-open-login"));
+      } catch {
+        // Kengaytma yo'q bo'lsa hech narsa bo'lmaydi.
+      }
     }
   }, []);
 
