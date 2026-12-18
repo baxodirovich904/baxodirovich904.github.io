@@ -656,6 +656,35 @@ function RoutesTable() {
   );
 }
 
+/** Valhalla polyline6 javobini koordinatalarga aylantiradi. */
+function decodePolyline(encoded: string, factor = 1e6): Array<[number, number]> {
+  const points: Array<[number, number]> = [];
+  let index = 0;
+  let lat = 0;
+  let lon = 0;
+  while (index < encoded.length) {
+    let shift = 0;
+    let result = 0;
+    let byte: number;
+    do {
+      byte = encoded.charCodeAt(index++) - 63;
+      result |= (byte & 0x1f) << shift;
+      shift += 5;
+    } while (byte >= 0x20);
+    lat += result & 1 ? ~(result >> 1) : result >> 1;
+    shift = 0;
+    result = 0;
+    do {
+      byte = encoded.charCodeAt(index++) - 63;
+      result |= (byte & 0x1f) << shift;
+      shift += 5;
+    } while (byte >= 0x20);
+    lon += result & 1 ? ~(result >> 1) : result >> 1;
+    points.push([lat / factor, lon / factor]);
+  }
+  return points;
+}
+
 /** Yandex/OSM xaritada bekatlar va geozonalar. */
 function RouteMap({ stations }: { stations: Station[] }) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -689,33 +718,60 @@ function RouteMap({ stations }: { stations: Station[] }) {
         instance.setView([40.1, 65.37], 12);
         return;
       }
-      // Yo'l bo'ylab chiziq: OSRM marshrut xizmatidan; javob bo'lmasa to'g'ri chiziq.
+      // Yo'l bo'ylab chiziq: asosan katta ko'chalardan o'tadigan marshrut
+      // xizmati (Valhalla); javob bo'lmasa OSRM, u ham bo'lmasa to'g'ri chiziq.
       const straight = L.polyline(latlngs, {
         color: "#7dd3fc",
         weight: 3,
         opacity: 0.85,
       }).addTo(instance);
-      const coords = points
-        .map((station) => `${station.longitude},${station.latitude}`)
-        .join(";");
-      void fetch(
-        `https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson`,
-      )
-        .then((response) => (response.ok ? response.json() : Promise.reject(new Error("osrm"))))
-        .then((json) => {
+      const setRoad = (line: Array<[number, number]>) => {
+        if (cancelled || line.length < 2) {
+          return;
+        }
+        instance.removeLayer(straight);
+        L.polyline(line, { color: "#7dd3fc", weight: 3, opacity: 0.85 }).addTo(
+          instance,
+        );
+      };
+      void (async () => {
+        try {
+          const response = await fetch("https://valhalla1.openstreetmap.de/route", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              locations: points.map((station) => ({
+                lat: station.latitude,
+                lon: station.longitude,
+              })),
+              costing: "auto",
+            }),
+          });
+          const json = await response.json();
+          const legs = (json?.trip?.legs ?? []) as Array<{ shape?: string }>;
+          const line = legs.flatMap((leg) => decodePolyline(leg.shape ?? ""));
+          if (line.length > 1) {
+            setRoad(line);
+            return;
+          }
+        } catch {
+          // keyingi variantga o'tamiz
+        }
+        try {
+          const response = await fetch(
+            `https://router.project-osrm.org/route/v1/driving/${points
+              .map((station) => `${station.longitude},${station.latitude}`)
+              .join(";")}?overview=full&geometries=geojson`,
+          );
+          const json = await response.json();
           const geometry = (json?.routes?.[0]?.geometry?.coordinates ?? []) as Array<
             [number, number]
           >;
-          if (cancelled || geometry.length < 2) {
-            return;
-          }
-          instance.removeLayer(straight);
-          L.polyline(
-            geometry.map(([lon, lat]) => [lat, lon] as [number, number]),
-            { color: "#7dd3fc", weight: 3, opacity: 0.85 },
-          ).addTo(instance);
-        })
-        .catch(() => undefined);
+          setRoad(geometry.map(([lon, lat]) => [lat, lon] as [number, number]));
+        } catch {
+          // to'g'ri chiziq qoladi
+        }
+      })();
       points.forEach((station, index) => {
         const position: [number, number] = [
           station.latitude as number,
