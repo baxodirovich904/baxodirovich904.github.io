@@ -121,26 +121,36 @@ export function CarriersProvider({ children }: { children: ReactNode }) {
       const content = (json?.data?.content ?? []) as Array<
         Record<string, unknown>
       >;
-      const counters = new Map<string, number>();
-      const mapped = content.map((vehicle, index) => {
-        const carrierName = String(vehicle.organizationName ?? "");
-        const routeNumber = String(vehicle.routeVariantNumber ?? "");
-        const groupKey = `${carrierName}|${routeNumber}`;
-        const seq = (counters.get(groupKey) ?? 0) + 1;
-        counters.set(groupKey, seq);
+      const mapped = content.map((vehicle) => {
         const plateRaw = String(vehicle.plateNumber ?? "");
         const plate =
           plateRaw.replace(/^(\d{2})(\d{3})([A-Z]+)$/, "$1 $2 $3") || plateRaw;
         return {
-          no: index + 1,
-          seq: String(seq),
-          carrier: carrierName,
+          no: 0,
+          seq: "",
+          carrier: String(vehicle.organizationName ?? ""),
           routeName: String(vehicle.routeVariantName ?? ""),
-          routeNum: routeNumber,
+          routeNum: String(vehicle.routeVariantNumber ?? ""),
           plate,
           gps: vehicle.gpsImei ? String(vehicle.gpsImei) : null,
           model: String(vehicle.vehicleModel ?? ""),
         } as Row;
+      });
+      // Excel kabi: korxona -> yo'nalish -> avtobus tartibida, shunda
+      // birlashtirilgan kataklar to'g'ri bloklarga tushadi.
+      mapped.sort(
+        (a, b) =>
+          a.carrier.localeCompare(b.carrier, "uz") ||
+          a.routeNum.localeCompare(b.routeNum, "uz") ||
+          a.plate.localeCompare(b.plate, "uz"),
+      );
+      const counters = new Map<string, number>();
+      mapped.forEach((row, index) => {
+        const groupKey = `${row.carrier}|${row.routeNum}`;
+        const seq = (counters.get(groupKey) ?? 0) + 1;
+        counters.set(groupKey, seq);
+        row.no = index + 1;
+        row.seq = String(seq);
       });
       setRows(mapped);
       setLive(true);
