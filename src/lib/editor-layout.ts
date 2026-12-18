@@ -130,14 +130,16 @@ export function toPxRect(
 ) {
   if (item.fixedLeft) {
     if (isGluedRight(item)) {
-      // Ekranning o'ng qirrasiga yopishgan oyna: o'lchami va o'ng qirrasi
-      // qat'iy turadi (menyu ochilib-yopilganda qimirlamaydi).
-      const right = item.right ?? 0;
-      const w = Math.max(40, Math.min(item.w, bounds.w - right));
+      // Ekranning o'ng qirrasiga yopishgan oyna: o'ng qirra qat'iy turadi.
+      // Panel tor bo'lsa, oyna ekrandan chiqib ketmasligi uchun chapga suriladi.
+      const x =
+        item.x > bounds.w - 40
+          ? Math.max(0, bounds.w - Math.max(40, Math.min(item.w, bounds.w)))
+          : item.x;
       return {
-        x: Math.max(0, bounds.w - right - w),
+        x,
         y: item.y * bounds.h,
-        w,
+        w: Math.max(40, bounds.w - x - (item.right ?? 0)),
         h: item.h * bounds.h,
       };
     }
