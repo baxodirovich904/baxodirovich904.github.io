@@ -55,8 +55,8 @@ export function EditorScrollPanel({
       <EditorWindowsLayer {...layerProps} limitH={contentH} pinnedOnly />
       <ScrollArea className="absolute inset-0" barClassName="right-1.5">
         <div
-          className="relative"
-          style={{ height: contentH, width: bounds.w }}
+          className="relative w-full"
+          style={{ height: contentH, minWidth: minWidth || undefined }}
         >
           <EditorWindowsLayer {...layerProps} limitH={contentH} />
         </div>
