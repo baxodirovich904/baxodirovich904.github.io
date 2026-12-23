@@ -64,10 +64,10 @@ export function LanguageSwitcher({
         aria-haspopup="listbox"
         aria-expanded={open}
         className={cn(
-          "lang-trigger group flex items-center gap-2 rounded-xl text-slate-300 transition",
+          "group flex items-center gap-2 text-slate-300 transition",
           "hover:text-white",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400/50",
-          compact ? "h-10 px-3 text-xs font-semibold" : "h-11 px-3.5 text-sm",
+          compact ? "text-xs font-semibold" : "text-sm",
         )}
       >
         <span>{compact ? active.label : active.native}</span>

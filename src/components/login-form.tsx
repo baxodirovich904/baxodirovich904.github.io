@@ -98,10 +98,7 @@ export function LoginForm() {
 
   return (
     <div className="relative w-full max-w-[440px]">
-      <div className="glass-form relative overflow-hidden rounded-[24px] p-4 sm:rounded-[28px] sm:p-6 lg:p-8">
-        <div className="pointer-events-none absolute -right-16 -top-20 size-48 rounded-full bg-brand-500/15 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 -left-16 size-48 rounded-full bg-accent-500/10 blur-3xl" />
-
+      <div className="relative">
         <h2 className="relative text-center font-display text-xl font-bold tracking-tight text-white sm:text-2xl">
           {t.login.title}
         </h2>
