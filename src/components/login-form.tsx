@@ -33,6 +33,11 @@ export function LoginForm() {
   const [showForgotHint, setShowForgotHint] = useState(false);
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [notice, setNotice] = useState<string | null>(null);
+  const [step, setStep] = useState<"auth" | "profile">("auth");
+  const [pendingEmail, setPendingEmail] = useState("");
+  const [profileName, setProfileName] = useState("");
+  const [profileBirth, setProfileBirth] = useState("");
+  const [profilePhone, setProfilePhone] = useState("");
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
@@ -92,11 +97,22 @@ export function LoginForm() {
       return;
     }
 
+    const meta = (data.user.user_metadata ?? {}) as Record<string, unknown>;
     const name =
-      (data.user.user_metadata?.full_name as string | undefined) ??
-      (data.user.user_metadata?.name as string | undefined) ??
-      (data.user.user_metadata?.login as string | undefined) ??
+      (meta.full_name as string | undefined) ??
+      (meta.name as string | undefined) ??
+      (meta.login as string | undefined) ??
       email;
+    // Profil to'liq bo'lmasa, avval ma'lumotlarni to'ldirish oynasi chiqadi.
+    if (!meta.full_name || !meta.birth_date || !meta.phone) {
+      setLoading(false);
+      setPendingEmail(data.user.email ?? email);
+      setProfileName(String(meta.full_name ?? ""));
+      setProfileBirth(String(meta.birth_date ?? ""));
+      setProfilePhone(String(meta.phone ?? ""));
+      setStep("profile");
+      return;
+    }
     saveSession({ username: email, name, role: "admin" }, rememberMe);
     try {
       if (rememberMe) {
@@ -111,9 +127,62 @@ export function LoginForm() {
     router.push("/dashboard");
   };
 
+  const completeProfile = async () => {
+    setError(null);
+    const name = profileName.trim();
+    const birth = profileBirth.trim();
+    const phone = profilePhone.trim();
+    if (!name || !birth || !phone) {
+      setError(t.login.errorEmpty);
+      setShakeKey((value) => value + 1);
+      return;
+    }
+    const dateMatch = birth.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+    const validDate =
+      dateMatch &&
+      Number(dateMatch[1]) >= 1 &&
+      Number(dateMatch[1]) <= 31 &&
+      Number(dateMatch[2]) >= 1 &&
+      Number(dateMatch[2]) <= 12 &&
+      Number(dateMatch[3]) >= 1900 &&
+      Number(dateMatch[3]) <= new Date().getFullYear();
+    if (!validDate) {
+      setError(t.login.profileDateFormat);
+      setShakeKey((value) => value + 1);
+      return;
+    }
+    if (phone.replace(/\D/g, "").length < 9) {
+      setError(t.login.profilePhoneInvalid);
+      setShakeKey((value) => value + 1);
+      return;
+    }
+    setLoading(true);
+    const { data, error: updateError } = await supabase.auth.updateUser({
+      data: { full_name: name, birth_date: birth, phone },
+    });
+    if (updateError || !data.user) {
+      setLoading(false);
+      setError(t.login.savingProfileFailed);
+      return;
+    }
+    const email = data.user.email ?? pendingEmail;
+    saveSession({ username: email, name, role: "admin" }, remember);
+    try {
+      window.sessionStorage.setItem("bm-intro", "1");
+    } catch {
+      // Storage can be unavailable.
+    }
+    router.push("/dashboard");
+  };
+
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
+
+    if (step === "profile") {
+      void completeProfile();
+      return;
+    }
 
     if (!username.trim() || !password) {
       setError(t.login.errorEmpty);
@@ -138,6 +207,70 @@ export function LoginForm() {
           className="relative mt-5 space-y-3 sm:mt-7 sm:space-y-4"
           noValidate
         >
+          {step === "profile" ? (
+            <div key="profile" className="animate-fade-up space-y-3 sm:space-y-4">
+              <p className="text-center text-xs text-slate-400">
+                {t.login.profileHint}
+              </p>
+              <div>
+                <label
+                  htmlFor="p-name"
+                  className="mb-1 block text-[11px] font-medium text-slate-400 sm:mb-1.5 sm:text-xs"
+                >
+                  {t.login.profileName}
+                </label>
+                <input
+                  id="p-name"
+                  value={profileName}
+                  onChange={(event) => {
+                    setProfileName(event.target.value);
+                    setError(null);
+                  }}
+                  placeholder="Ism Familiya"
+                  className={cn(inputClass(Boolean(error)), "px-4")}
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="p-birth"
+                  className="mb-1 block text-[11px] font-medium text-slate-400 sm:mb-1.5 sm:text-xs"
+                >
+                  {t.login.profileBirth}
+                </label>
+                <input
+                  id="p-birth"
+                  value={profileBirth}
+                  inputMode="numeric"
+                  onChange={(event) => {
+                    setProfileBirth(event.target.value);
+                    setError(null);
+                  }}
+                  placeholder="kk.oo.yyyy"
+                  className={cn(inputClass(Boolean(error)), "px-4")}
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="p-phone"
+                  className="mb-1 block text-[11px] font-medium text-slate-400 sm:mb-1.5 sm:text-xs"
+                >
+                  {t.login.profilePhone}
+                </label>
+                <input
+                  id="p-phone"
+                  value={profilePhone}
+                  inputMode="tel"
+                  onChange={(event) => {
+                    setProfilePhone(event.target.value);
+                    setError(null);
+                  }}
+                  placeholder="+998 90 123 45 67"
+                  className={cn(inputClass(Boolean(error)), "px-4")}
+                />
+              </div>
+            </div>
+          ) : (
+          <>
           <div>
             <label
               htmlFor="username"
@@ -241,6 +374,8 @@ export function LoginForm() {
               {t.login.forgotHint}
             </div>
           )}
+          </>
+          )}
 
           {error && (
             <div
@@ -282,7 +417,11 @@ export function LoginForm() {
               </>
             ) : (
               <>
-                {mode === "signin" ? t.login.signIn : t.login.signUp}
+                {step === "profile"
+                  ? t.login.profileSubmit
+                  : mode === "signin"
+                    ? t.login.signIn
+                    : t.login.signUp}
                 <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
               </>
             )}
@@ -294,6 +433,7 @@ export function LoginForm() {
             </div>
           )}
 
+          {step === "auth" && (
           <button
             type="button"
             onClick={() => {
@@ -319,6 +459,7 @@ export function LoginForm() {
               </>
             )}
           </button>
+          )}
         </form>
       </div>
     </div>
