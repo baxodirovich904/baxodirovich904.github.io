@@ -31,6 +31,8 @@ export function LoginForm() {
   const [error, setError] = useState<string | null>(null);
   const [shakeKey, setShakeKey] = useState(0);
   const [showForgotHint, setShowForgotHint] = useState(false);
+  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
@@ -54,27 +56,53 @@ export function LoginForm() {
     rememberMe: boolean,
   ) => {
     setLoading(true);
-    const { data, error: authError } = await supabase.auth.signInWithPassword({
-      email: userUsername,
-      password: userPassword,
-    });
+    setNotice(null);
+    // Login bilan ham kirish uchun Supabase'ga email ko'rinishida uzatamiz.
+    const login = userUsername.trim();
+    const email = login.includes("@")
+      ? login
+      : `${login.toLowerCase()}@bus.local`;
+    const result =
+      mode === "signup"
+        ? await supabase.auth.signUp({
+            email,
+            password: userPassword,
+            options: { data: { login } },
+          })
+        : await supabase.auth.signInWithPassword({
+            email,
+            password: userPassword,
+          });
+    const { data, error: authError } = result;
 
-    if (authError || !data.user) {
+    if (mode === "signup" && !authError && data.user && !data.session) {
       setLoading(false);
-      setError(t.login.errorInvalid);
-      setShakeKey((value) => value + 1);
+      setNotice(
+        "Hisob yaratildi. Email tasdiqlangach (yoki administrator tasdiqlagach) kirish mumkin.",
+      );
       return;
     }
 
-    const email = data.user.email ?? userUsername;
+    if (authError || !data.user) {
+      setLoading(false);
+      if (authError && /confirm/i.test(authError.message)) {
+        setNotice("Email hali tasdiqlanmagan.");
+      } else {
+        setError(t.login.errorInvalid);
+        setShakeKey((value) => value + 1);
+      }
+      return;
+    }
+
     const name =
       (data.user.user_metadata?.full_name as string | undefined) ??
       (data.user.user_metadata?.name as string | undefined) ??
+      (data.user.user_metadata?.login as string | undefined) ??
       email;
     saveSession({ username: email, name, role: "admin" }, rememberMe);
     try {
       if (rememberMe) {
-        window.localStorage.setItem(USERNAME_KEY, email);
+        window.localStorage.setItem(USERNAME_KEY, login);
       } else {
         window.localStorage.removeItem(USERNAME_KEY);
       }
@@ -124,8 +152,8 @@ export function LoginForm() {
               <input
                 id="username"
                 name="username"
-                type="email"
-                autoComplete="email"
+                type="text"
+                autoComplete="username"
                 value={username}
                 onChange={(event) => {
                   setUsername(event.target.value);
@@ -256,8 +284,40 @@ export function LoginForm() {
               </>
             ) : (
               <>
-                {t.login.signIn}
+                {mode === "signin" ? t.login.signIn : "Roʼyxatdan ötiş"}
                 <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+              </>
+            )}
+          </button>
+
+          {notice && (
+            <div className="rounded-xl border border-white/15 bg-white/[0.06] px-3 py-2.5 text-[11px] leading-relaxed text-white/80">
+              {notice}
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => {
+              setMode((current) => (current === "signin" ? "signup" : "signin"));
+              setError(null);
+              setNotice(null);
+            }}
+            className="mt-1 w-full text-center text-xs text-slate-400 transition hover:text-white"
+          >
+            {mode === "signin" ? (
+              <>
+                Hisobingiz yöqmi?{" "}
+                <span className="font-semibold text-brand-300 underline underline-offset-4">
+                  Roʼyxatdan ötiş
+                </span>
+              </>
+            ) : (
+              <>
+                Hisobingiz bormi?{" "}
+                <span className="font-semibold text-brand-300 underline underline-offset-4">
+                  Kiriş
+                </span>
               </>
             )}
           </button>
