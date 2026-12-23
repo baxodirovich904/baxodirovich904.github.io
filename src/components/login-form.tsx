@@ -256,7 +256,7 @@ export function LoginForm() {
                     setProfileBirth(parts.join("."));
                     setError(null);
                   }}
-                  placeholder="kk.oo.yyyy"
+                  placeholder={t.login.profileBirthPlaceholder}
                   className={cn(inputClass(Boolean(error)), "px-4")}
                 />
               </div>
