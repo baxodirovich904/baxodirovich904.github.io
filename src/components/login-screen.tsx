@@ -18,55 +18,35 @@ export function LoginScreen() {
         <div className="bg-night-overlay absolute inset-0 bg-black/25" />
       </div>
 
-      <div className="relative z-10 mx-auto flex h-full w-full max-w-[1500px] flex-col lg:grid lg:grid-cols-[1.05fr_0.95fr]">
-        <section className="flex min-h-0 flex-1 flex-col px-5 pb-2 pt-[max(1rem,env(safe-area-inset-top))] sm:px-8 sm:pt-6 lg:h-full lg:px-14 lg:py-8 xl:px-20">
-          <header className="animate-fade-in relative z-20 flex shrink-0 items-center justify-between gap-4">
-            <Logo className="min-w-0" />
-            <div className="flex shrink-0 items-center gap-2 lg:hidden">
-              <LoginThemeButton compact />
-              <LanguageSwitcher compact glass />
-            </div>
-          </header>
-
-          <div className="mt-4 shrink-0 sm:mt-7 lg:mt-20">
-            <h1
-              className="animate-fade-up mt-0 max-w-[620px] font-display text-[26px] font-extrabold leading-[1.08] tracking-tight text-white sm:mt-5 sm:text-[38px] xl:text-[46px]"
-              style={{ animationDelay: "150ms" }}
-            >
-              {t.hero.title1}
-              <br />
-              <span className="text-brand-300">{t.hero.title2}</span>
-            </h1>
-
-            <p
-              className="animate-fade-up mt-3 block max-w-lg text-[11px] leading-snug text-slate-400 sm:mt-6 sm:text-[15px] sm:leading-relaxed"
-              style={{ animationDelay: "220ms" }}
-            >
-              {t.hero.subtitle}
-            </p>
-
+      <div className="relative z-10 mx-auto flex h-full w-full max-w-[1500px] flex-col px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2 sm:px-8 sm:pt-6 lg:px-14 lg:py-8 xl:px-20">
+        <header className="animate-fade-in relative z-20 flex shrink-0 items-center justify-between gap-4">
+          <Logo className="min-w-0" />
+          <div className="flex shrink-0 items-center gap-2">
+            <LoginThemeButton />
+            <LanguageSwitcher glass />
           </div>
+        </header>
 
-          <div
-            className="login-bus animate-fade-up relative mt-3 min-h-[160px] flex-1 sm:mt-5 sm:min-h-[340px]"
-            style={{ animationDelay: "360ms" }}
+        <div className="mt-5 shrink-0 sm:mt-8 lg:mt-10">
+          <h1
+            className="animate-fade-up mx-auto mt-0 max-w-[820px] text-center font-display text-[26px] font-extrabold leading-[1.08] tracking-tight text-white sm:mt-5 sm:text-[38px] xl:text-[46px]"
+            style={{ animationDelay: "150ms" }}
           >
+            {t.hero.title1}{" "}
+            <span className="text-brand-300">{t.hero.title2}</span> davlat
+            muassasasi
+          </h1>
+        </div>
+
+        {/* 3D avtobus va kirish formasi yonma-yon, bir xil balandlik markazida */}
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 pt-4 sm:gap-4 sm:pt-8 lg:flex-row lg:gap-14 lg:pt-0">
+          <div className="login-bus relative hidden h-[360px] w-full max-w-[520px] shrink-0 lg:block xl:h-[420px] xl:max-w-[600px]">
             <BusScene />
           </div>
-        </section>
-
-        <section className="relative flex shrink-0 flex-col items-center justify-center px-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 sm:px-8 sm:pb-6 lg:px-10 lg:py-8 xl:px-16">
-          <div className="absolute inset-x-0 top-8 z-20 mx-auto hidden w-full max-w-[440px] justify-end lg:flex">
-            <div className="flex items-center gap-2">
-              <LoginThemeButton />
-              <LanguageSwitcher glass />
-            </div>
-          </div>
-
-          <div className="relative w-full max-w-[440px]">
+          <div className="relative w-full max-w-[440px] shrink-0 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
             <LoginForm />
           </div>
-        </section>
+        </div>
       </div>
 
       <IntroCurtain />

@@ -99,10 +99,6 @@ export function LoginForm() {
   return (
     <div className="relative w-full max-w-[440px]">
       <div className="relative">
-        <h2 className="relative text-center font-display text-xl font-bold tracking-tight text-white sm:text-2xl">
-          {t.login.title}
-        </h2>
-
         <form
           onSubmit={handleSubmit}
           className="relative mt-5 space-y-3 sm:mt-7 sm:space-y-4"
