@@ -13,7 +13,8 @@ import {
   UserRound,
 } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/provider";
-import { authenticate, saveSession } from "@/lib/auth";
+import { saveSession } from "@/lib/auth";
+import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/cn";
 
 const USERNAME_KEY = "bm-username";
@@ -47,34 +48,41 @@ export function LoginForm() {
     return () => window.cancelAnimationFrame(frame);
   }, []);
 
-  const enter = (
+  const enter = async (
     userUsername: string,
     userPassword: string,
     rememberMe: boolean,
   ) => {
-    const session = authenticate(userUsername, userPassword, "admin");
+    setLoading(true);
+    const { data, error: authError } = await supabase.auth.signInWithPassword({
+      email: userUsername,
+      password: userPassword,
+    });
 
-    if (!session) {
+    if (authError || !data.user) {
+      setLoading(false);
       setError(t.login.errorInvalid);
       setShakeKey((value) => value + 1);
       return;
     }
 
-    setLoading(true);
-    window.setTimeout(() => {
-      saveSession(session, rememberMe);
-      try {
-        if (rememberMe) {
-          window.localStorage.setItem(USERNAME_KEY, session.username);
-        } else {
-          window.localStorage.removeItem(USERNAME_KEY);
-        }
-        window.sessionStorage.setItem("bm-intro", "1");
-      } catch {
-        // Storage can be unavailable; the dashboard simply skips the intro.
+    const email = data.user.email ?? userUsername;
+    const name =
+      (data.user.user_metadata?.full_name as string | undefined) ??
+      (data.user.user_metadata?.name as string | undefined) ??
+      email;
+    saveSession({ username: email, name, role: "admin" }, rememberMe);
+    try {
+      if (rememberMe) {
+        window.localStorage.setItem(USERNAME_KEY, email);
+      } else {
+        window.localStorage.removeItem(USERNAME_KEY);
       }
-      router.push("/dashboard");
-    }, 650);
+      window.sessionStorage.setItem("bm-intro", "1");
+    } catch {
+      // Storage can be unavailable; the dashboard simply skips the intro.
+    }
+    router.push("/dashboard");
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -87,7 +95,7 @@ export function LoginForm() {
       return;
     }
 
-    enter(username, password, remember);
+    void enter(username, password, remember);
   };
 
   const inputClass = (hasError: boolean) =>
@@ -116,8 +124,8 @@ export function LoginForm() {
               <input
                 id="username"
                 name="username"
-                type="text"
-                autoComplete="username"
+                type="email"
+                autoComplete="email"
                 value={username}
                 onChange={(event) => {
                   setUsername(event.target.value);

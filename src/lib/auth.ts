@@ -6,57 +6,9 @@ export type Session = {
   role: Role;
 };
 
-type DemoUser = Session & { password: string };
-
-const demoUsers: DemoUser[] = [
-  {
-    username: "admin",
-    password: "admin123",
-    name: "Javohir Narziyev",
-    role: "admin",
-  },
-  {
-    username: "dispatcher",
-    password: "123456",
-    name: "Dilnoza Aytmuratova",
-    role: "dispatcher",
-  },
-  {
-    username: "cashier",
-    password: "123456",
-    name: "Gulnora Sarsenbaeva",
-    role: "cashier",
-  },
-  {
-    username: "driver",
-    password: "123456",
-    name: "Sardor Qulmatov",
-    role: "driver",
-  },
-];
-
 const SESSION_KEY = "bm-session";
 const SESSION_EVENT = "bm-session-change";
 const roles: Role[] = ["admin", "dispatcher", "cashier", "driver"];
-
-export function authenticate(
-  username: string,
-  password: string,
-  role: Role,
-): Session | null {
-  const user = demoUsers.find(
-    (candidate) =>
-      candidate.username === username.trim().toLowerCase() &&
-      candidate.password === password &&
-      candidate.role === role,
-  );
-
-  if (!user) {
-    return null;
-  }
-
-  return { username: user.username, name: user.name, role: user.role };
-}
 
 export function saveSession(session: Session, remember: boolean) {
   const payload = JSON.stringify(session);
