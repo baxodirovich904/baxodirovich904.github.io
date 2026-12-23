@@ -77,16 +77,14 @@ export function LoginForm() {
 
     if (mode === "signup" && !authError && data.user && !data.session) {
       setLoading(false);
-      setNotice(
-        "Hisob yaratildi. Email tasdiqlangach (yoki administrator tasdiqlagach) kirish mumkin.",
-      );
+      setNotice(t.login.signUpNotice);
       return;
     }
 
     if (authError || !data.user) {
       setLoading(false);
       if (authError && /confirm/i.test(authError.message)) {
-        setNotice("Email hali tasdiqlanmagan.");
+        setNotice(t.login.emailNotConfirmed);
       } else {
         setError(t.login.errorInvalid);
         setShakeKey((value) => value + 1);
@@ -284,7 +282,7 @@ export function LoginForm() {
               </>
             ) : (
               <>
-                {mode === "signin" ? t.login.signIn : "Roʼyxatdan ötiş"}
+                {mode === "signin" ? t.login.signIn : t.login.signUp}
                 <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
               </>
             )}
@@ -307,16 +305,16 @@ export function LoginForm() {
           >
             {mode === "signin" ? (
               <>
-                Hisobingiz yöqmi?{" "}
+                {t.login.noAccount}{" "}
                 <span className="font-semibold text-brand-300 underline underline-offset-4">
-                  Roʼyxatdan ötiş
+                  {t.login.signUp}
                 </span>
               </>
             ) : (
               <>
-                Hisobingiz bormi?{" "}
+                {t.login.haveAccount}{" "}
                 <span className="font-semibold text-brand-300 underline underline-offset-4">
-                  Kiriş
+                  {t.login.signInShort}
                 </span>
               </>
             )}
