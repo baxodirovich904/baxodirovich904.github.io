@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
+  ArrowLeft,
   ArrowRight,
   Check,
   Eye,
@@ -226,7 +227,7 @@ export function LoginForm() {
                     setProfileName(event.target.value);
                     setError(null);
                   }}
-                  placeholder="Ism Familiya"
+                  placeholder={t.login.profileNamePlaceholder}
                   className={cn(inputClass(Boolean(error)), "px-4")}
                 />
               </div>
@@ -241,8 +242,18 @@ export function LoginForm() {
                   id="p-birth"
                   value={profileBirth}
                   inputMode="numeric"
+                  maxLength={10}
                   onChange={(event) => {
-                    setProfileBirth(event.target.value);
+                    // Nuqtalar avtomatik qo'yiladi: 12032005 -> 12.03.2005
+                    const digits = event.target.value
+                      .replace(/\D/g, "")
+                      .slice(0, 8);
+                    const parts = [
+                      digits.slice(0, 2),
+                      digits.slice(2, 4),
+                      digits.slice(4, 8),
+                    ].filter(Boolean);
+                    setProfileBirth(parts.join("."));
                     setError(null);
                   }}
                   placeholder="kk.oo.yyyy"
@@ -264,7 +275,7 @@ export function LoginForm() {
                     setProfilePhone(event.target.value);
                     setError(null);
                   }}
-                  placeholder="+998 90 123 45 67"
+                  placeholder={t.login.profilePhonePlaceholder}
                   className={cn(inputClass(Boolean(error)), "px-4")}
                 />
               </div>
@@ -426,6 +437,20 @@ export function LoginForm() {
               </>
             )}
           </button>
+
+          {step === "profile" && (
+            <button
+              type="button"
+              onClick={() => {
+                setStep("auth");
+                setError(null);
+              }}
+              className="flex w-full items-center justify-center gap-1.5 text-xs text-slate-400 transition hover:text-white"
+            >
+              <ArrowLeft className="size-3.5" />
+              {t.login.back}
+            </button>
+          )}
 
           {notice && (
             <div className="rounded-xl border border-white/15 bg-white/[0.06] px-3 py-2.5 text-[11px] leading-relaxed text-white/80">
