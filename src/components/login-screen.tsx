@@ -35,8 +35,8 @@ export function LoginScreen() {
             >
               {t.hero.title1}
               <br />
-              <span className="text-brand-300">{t.hero.title2}</span> davlat
-              muassasasi
+              <span className="text-brand-300">{t.hero.title2}</span>{" "}
+              {t.hero.authority}
             </h1>
           </div>
 

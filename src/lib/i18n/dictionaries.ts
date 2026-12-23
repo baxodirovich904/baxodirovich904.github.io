@@ -54,6 +54,7 @@ export const uz = {
     badge: "DM xodimlari platformasi",
     title1: "Yölovçi taşişni",
     title2: "monitoring va nazorat qiliş",
+    authority: "davlat muassasasi",
     subtitle:
       "Brutto-şartnomasi asosida harakatlanadigan jamoat transportlarining turli saytlardagi maʼlumotlarini öziga jamlab beradigan yagona vebsayt",
     feature1: "Brutto-şartnoma nazorati",
@@ -163,7 +164,7 @@ export type Dictionary = typeof uz;
 export const ru: Dictionary = {
   common: {
     appName: "Bus Management",
-    tagline: "Платформа сотрудников DM",
+    tagline: "Платформа сотрудников ГУ",
     currency: "сум",
     soonMessage: "Этот раздел появится на следующем этапе",
     demoData: "Демо-данные",
@@ -214,6 +215,7 @@ export const ru: Dictionary = {
     badge: "Платформа сотрудников DM",
     title1: "Мониторинг и контроль",
     title2: "пассажирских перевозок",
+    authority: "государственное учреждение",
     subtitle:
       "Единый веб-сайт, объединяющий данные с различных сайтов общественного транспорта, работающего на основе брутто-контракта",
     feature1: "Контроль брутто-контракта",
@@ -321,7 +323,7 @@ export const ru: Dictionary = {
 export const en: Dictionary = {
   common: {
     appName: "Bus Management",
-    tagline: "DM staff platform",
+    tagline: "SI staff platform",
     currency: "UZS",
     soonMessage: "This section will be available in the next stage",
     demoData: "Demo data",
@@ -372,6 +374,7 @@ export const en: Dictionary = {
     badge: "DM staff platform",
     title1: "Monitoring and control",
     title2: "of passenger transport",
+    authority: "state institution",
     subtitle:
       "A single website that collects data from various sites of public transport operating under a gross contract",
     feature1: "Gross contract control",
@@ -479,7 +482,7 @@ export const en: Dictionary = {
 export const kaa: Dictionary = {
   common: {
     appName: "Bus Management",
-    tagline: "DM xızmetkerleri platforması",
+    tagline: "ММ xızmetkerleri platforması",
     currency: "sum",
     soonMessage: "Bul bólim keyingi basqıshda iske túsedi",
     demoData: "Demo maǵlıwmatlar",
@@ -530,6 +533,7 @@ export const kaa: Dictionary = {
     badge: "DM xızmetkerleri platforması",
     title1: "Jolawshı tasıwdı monitoring",
     title2: "hám baqlaw etiw",
+    authority: "mámleket mákemesi",
     subtitle:
       "Brutto-shártnama tiykarında háreket etetuǵın jámiyetlik transporttıń túrli saytlarındaǵı maǵlıwmatlardı ózine jamlaytuǵın jalǵız vebsayt",
     feature1: "Brutto-shártnama qadaǵalawı",
